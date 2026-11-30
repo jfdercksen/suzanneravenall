@@ -94,6 +94,32 @@ async function rawGet(config: SageConfig, auth: BasicAuth, path: string, params:
 type Paged = { TotalResults?: number; Results?: Array<Record<string, unknown>> }
 const results = (b: unknown): Array<Record<string, unknown>> => ((b as Paged)?.Results ?? []) as Array<Record<string, unknown>>
 
+/**
+ * No company id yet: list the companies this login can open (Company/Get needs
+ * only the apikey). Prints id and name only, so Johan can add SAGE_COMPANY_ID.
+ */
+async function listCompanies(config: SageConfig, auth: BasicAuth): Promise<void> {
+  log("no SAGE_COMPANY_ID: listing the companies this login can open")
+  const q = new URLSearchParams({ apikey: config.apiKey })
+  const res = await fetch(`${config.baseUrl}/Company/Get?${q.toString()}`, { headers: await auth.headers(), signal: AbortSignal.timeout(20_000) })
+  const text = await res.text()
+  let body: unknown = text
+  try {
+    body = JSON.parse(text)
+  } catch {
+    /* keep text */
+  }
+  log(`/Company/Get: HTTP ${res.status}`)
+  if (!res.ok) {
+    log(`Sage said: ${typeof body === "string" ? body.slice(0, 300) : JSON.stringify(body).slice(0, 300)}`)
+    process.exitCode = 1
+    return
+  }
+  const rows = results(body)
+  for (const c of rows) log(`company id ${String(c.ID)}: ${String(c.Name ?? "")}`)
+  log(rows.length ? "add the right one as SAGE_COMPANY_ID in .env.sage.local, then run again" : "no companies returned for this login")
+}
+
 async function discover(config: SageConfig, auth: BasicAuth): Promise<void> {
   log("DISCOVER (read only)")
   for (const [name, path, params] of [
@@ -214,13 +240,17 @@ async function main(): Promise<void> {
   const names = loadEnvFile(ENV_FILE)
   log(names.length ? `read ${names.length} setting name(s) from .env.sage.local: ${names.join(", ")}` : "no .env.sage.local found: Johan places the practice-company login there")
   const config = sageConfigFromEnv()
-  const missing = (["SAGE_EMAIL", "SAGE_PASSWORD", "SAGE_API_KEY", "SAGE_COMPANY_ID"] as const).filter((k) => !process.env[k])
+  const missing = (["SAGE_EMAIL", "SAGE_PASSWORD", "SAGE_API_KEY"] as const).filter((k) => !process.env[k])
   if (missing.length) {
     log(`missing: ${missing.join(", ")}`)
     process.exitCode = 1
     return
   }
   const auth = new BasicAuth({ email: config.email, password: config.password })
+  if (!process.env.SAGE_COMPANY_ID) {
+    await listCompanies(config, auth)
+    return
+  }
   if (process.env.WRITE === "yes") await writeSet(config, new SageClient(config, auth))
   else await discover(config, auth)
 }
