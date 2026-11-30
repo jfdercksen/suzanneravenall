@@ -6,7 +6,7 @@
  *
  *   sage_oauth_token   one row: the access and refresh token, AES-256-GCM encrypted
  *   sage_oauth_state   one-time OAuth state values (hash only), 10 minute expiry
- *   sage_customer_map  buyer email (lower case) to Sage customer id
+ *   sage_customer_map  (buyer email lower case, currency) to Sage customer id
  *   sage_item_cache    Sage item code to Sage item id
  */
 
@@ -30,9 +30,10 @@ export interface SageTokenStore {
   consumeState(state: string, now: Date): Promise<boolean>
 }
 
+/** Sage gives a customer one currency, so the map key is (email, currency). Rows from before count as ZAR. */
 export interface CustomerMapStore {
-  get(email: string): Promise<number | null>
-  put(email: string, sageCustomerId: number): Promise<void>
+  get(email: string, currency?: string): Promise<number | null>
+  put(email: string, sageCustomerId: number, currency?: string): Promise<void>
 }
 
 export interface ItemCacheStore {
@@ -109,17 +110,22 @@ export class PgSageTokenStore implements SageTokenStore {
 export class PgCustomerMapStore implements CustomerMapStore {
   constructor(private readonly db: RawSql) {}
 
-  async get(email: string): Promise<number | null> {
-    const r = (await rows(this.db, `SELECT sage_customer_id FROM sage_customer_map WHERE email = ? AND deleted_at IS NULL LIMIT 1`, [normaliseEmail(email)]))[0]
+  async get(email: string, currency = "ZAR"): Promise<number | null> {
+    const r = (
+      await rows(this.db, `SELECT sage_customer_id FROM sage_customer_map WHERE email = ? AND currency = ? AND deleted_at IS NULL LIMIT 1`, [
+        normaliseEmail(email),
+        currency.toUpperCase(),
+      ])
+    )[0]
     return r ? Number(r.sage_customer_id) : null
   }
 
-  async put(email: string, sageCustomerId: number): Promise<void> {
+  async put(email: string, sageCustomerId: number, currency = "ZAR"): Promise<void> {
     await rows(
       this.db,
-      `INSERT INTO sage_customer_map (id, email, sage_customer_id, created_at, updated_at) VALUES (?, ?, ?, now(), now()) ` +
-        `ON CONFLICT (email) DO UPDATE SET sage_customer_id = EXCLUDED.sage_customer_id, updated_at = now(), deleted_at = NULL`,
-      [newId(), normaliseEmail(email), String(sageCustomerId)],
+      `INSERT INTO sage_customer_map (id, email, currency, sage_customer_id, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now()) ` +
+        `ON CONFLICT (email, currency) DO UPDATE SET sage_customer_id = EXCLUDED.sage_customer_id, updated_at = now(), deleted_at = NULL`,
+      [newId(), normaliseEmail(email), currency.toUpperCase(), String(sageCustomerId)],
     )
   }
 }
@@ -171,11 +177,11 @@ export class MemorySageTokenStore implements SageTokenStore {
 
 export class MemoryCustomerMapStore implements CustomerMapStore {
   readonly map = new Map<string, number>()
-  async get(email: string): Promise<number | null> {
-    return this.map.get(normaliseEmail(email)) ?? null
+  async get(email: string, currency = "ZAR"): Promise<number | null> {
+    return this.map.get(`${normaliseEmail(email)}|${currency.toUpperCase()}`) ?? null
   }
-  async put(email: string, id: number): Promise<void> {
-    this.map.set(normaliseEmail(email), id)
+  async put(email: string, id: number, currency = "ZAR"): Promise<void> {
+    this.map.set(`${normaliseEmail(email)}|${currency.toUpperCase()}`, id)
   }
 }
 

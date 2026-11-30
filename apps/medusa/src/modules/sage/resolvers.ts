@@ -3,17 +3,25 @@
  * once per buyer and once per item code.
  */
 
-import type { SageClient } from "./client"
-import { requireCashCustomerId, type SageConfig } from "./config"
+import type { CustomerExtras, SageClient } from "./client"
+import { requireCashCustomerId, type SageConfig, type SageCurrency } from "./config"
+import type { SageCustomer } from "./types"
 import { SageHold } from "./errors"
 import type { CustomerMapStore, ItemCacheStore } from "./store"
 
 type CustomerClient = Pick<SageClient, "findCustomerByEmail" | "createCustomer">
 type ItemClient = Pick<SageClient, "findItemByCode">
 
+/** Sage's currency id of a customer; null means the company's home currency (rand). */
+const customerCurrencyId = (c: SageCustomer): number | null => c.CurrencyId ?? c.Currency?.ID ?? null
+
 /**
- * cash mode: the one SAGE_CASH_CUSTOMER_ID. per_customer: our map first; only
- * on a miss search Sage (once), create when absent, then remember.
+ * cash mode: the cash customer of the order's currency (SAGE_CASH_CUSTOMER_ID,
+ * SAGE_CASH_CUSTOMER_ID_USD). per_customer: our map first; only
+ * on a miss search Sage (once) for a customer of the SAME currency, create when
+ * absent (with the fuller record in `extra`), then remember. The map is keyed
+ * by (email, currency) because Sage gives a customer one currency. An existing
+ * Sage customer is only read, never changed.
  */
 export async function resolveCustomerId(deps: {
   client: CustomerClient
@@ -21,19 +29,26 @@ export async function resolveCustomerId(deps: {
   config: SageConfig
   email: string
   name: string
+  currency?: SageCurrency
+  /** Extra fields for a NEW customer: contact name, phone, address. The currency id is added here. */
+  extra?: CustomerExtras
 }): Promise<number> {
-  const cash = requireCashCustomerId(deps.config)
+  const currency = deps.currency ?? "ZAR"
+  const cash = requireCashCustomerId(deps.config, currency)
   if (cash !== null) return cash
 
   const email = deps.email.trim().toLowerCase()
   if (!email) throw new SageHold("The order has no customer email; set SAGE_CUSTOMER_MODE=cash or invoice it by hand")
 
-  const known = await deps.map.get(email)
+  const known = await deps.map.get(email, currency)
   if (known !== null) return known
 
-  const found = await deps.client.findCustomerByEmail(email)
-  const customer = found ?? (await deps.client.createCustomer(deps.name || email, email))
-  await deps.map.put(email, customer.ID)
+  const usdId = deps.config.currencyIdUsd
+  const sameCurrency = (c: SageCustomer): boolean =>
+    currency === "USD" ? usdId !== null && customerCurrencyId(c) === usdId : customerCurrencyId(c) === null || customerCurrencyId(c) !== usdId
+  const found = await deps.client.findCustomerByEmail(email, sameCurrency)
+  const customer = found ?? (await deps.client.createCustomer(deps.name || email, email, { ...deps.extra, currencyId: currency === "USD" ? usdId : null }))
+  await deps.map.put(email, customer.ID, currency)
   return customer.ID
 }
 

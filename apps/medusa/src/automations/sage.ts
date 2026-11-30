@@ -19,7 +19,7 @@
 import { srInvoiceReference, type Logger } from "@suzanne/integrations"
 import { LEASE_MS, PermanentError, type AutomationHandler, type JobRecord } from "../modules/automations/queue"
 import type { SageClient } from "../modules/sage/client"
-import { requireCashCustomerId, requireTaxTypeId, type SageConfig } from "../modules/sage/config"
+import { requireCashCustomerId, requireTaxTypeId, requireUsdCurrencyId, type SageConfig, type SageCurrency } from "../modules/sage/config"
 import { SageHold } from "../modules/sage/errors"
 import { buildSageInvoice, invoiceTotalCents, type SageOrderSnapshot } from "../modules/sage/invoice"
 import { resolveCustomerId, type ItemResolver } from "../modules/sage/resolvers"
@@ -107,14 +107,18 @@ export function sageInvoiceHandler(deps: SageDeps): AutomationHandler {
         if (!(order.total > 0) || order.items.length === 0) {
           return { result: { outcome: "skipped" satisfies SageOutcome, reason: "no amount to invoice" } }
         }
-        if (order.currencyCode !== "ZAR") {
-          throw new SageHold(`the order is in ${order.currencyCode || "an unknown currency"} and the currency rule for Sage is not agreed yet`)
+        // Rand and dollars only; any other currency stays held.
+        if (order.currencyCode !== "ZAR" && order.currencyCode !== "USD") {
+          throw new SageHold(`the order is in ${order.currencyCode || "an unknown currency"}; only ZAR and USD orders are invoiced automatically`)
         }
+        const currency: SageCurrency = order.currencyCode
         if (order.displayId === null) throw new SageHold("the order has no order number")
 
         const config = deps.config()
         const taxTypeId = requireTaxTypeId(config)
-        requireCashCustomerId(config)
+        // A dollar invoice needs Sage's currency id: unset holds the order and the alert names the setting.
+        const currencyId = currency === "USD" ? requireUsdCurrencyId(config) : null
+        requireCashCustomerId(config, currency)
 
         if (deps.shadow) {
           const codes = order.items.map((i) => i.sageItemCode).filter((c): c is string => !!c)
@@ -124,6 +128,8 @@ export function sageInvoiceHandler(deps: SageDeps): AutomationHandler {
             customerId: 0,
             taxTypeId,
             incomeAccountId: config.incomeAccountId,
+            currencyId,
+            salesRepId: config.salesRepId,
             itemIds: Object.fromEntries(codes.map((c) => [c, undefined])),
           })
           deps.logger.info(
@@ -155,14 +161,17 @@ export function sageInvoiceHandler(deps: SageDeps): AutomationHandler {
             map: deps.customers(),
             config,
             email: order.email,
-            name: order.customerName,
+            // Business order: the company is the customer Name, the person the ContactName.
+            name: order.companyName || order.customerName,
+            currency,
+            extra: { contactName: order.customerName, phone: order.phone, address: order.address },
           })
           await ctx.save({ ...state, customerId })
         }
 
         const codes = order.items.map((i) => i.sageItemCode).filter((c): c is string => !!c)
         const itemIds = codes.length > 0 ? await deps.items().resolve(codes) : {}
-        const { body, warnings } = buildSageInvoice({ order, customerId, taxTypeId, incomeAccountId: config.incomeAccountId, itemIds })
+        const { body, warnings } = buildSageInvoice({ order, customerId, taxTypeId, incomeAccountId: config.incomeAccountId, currencyId, salesRepId: config.salesRepId, itemIds })
         for (const w of warnings) deps.logger.warn(`[sage] order ${label(order)}: ${w}`)
 
         // The lease is 10 minutes; slow paging may have used most of it. Past the

@@ -11,6 +11,13 @@ import type { SageAuth } from "./auth"
 import type { SageConfig } from "./config"
 import type { SageCustomer, SageInvoice, SageInvoiceBody, SageItem, SagePaginatedResponse } from "./types"
 
+export type CustomerExtras = {
+  contactName?: string
+  phone?: string | null
+  address?: { line1?: string | null; line2?: string | null; city?: string | null; postalCode?: string | null; country?: string | null } | null
+  currencyId?: number | null
+}
+
 type FetchImpl = (input: string, init?: RequestInit) => Promise<Response>
 
 const PAGE = 100
@@ -25,6 +32,8 @@ type Search<T> = {
   field: string
   value: string
   match: (row: T) => boolean
+  /** True for a row that proves the $filter was applied (it has the filtered value). Default: match. */
+  filterApplied?: (row: T) => boolean
   orderby: string
   maxPages: number
   what: string
@@ -85,6 +94,8 @@ export class SageClient {
       const hit = rows.find(s.match)
       if (hit) return hit
       if (rows.length === 0) return null // the filter was applied and nothing matches
+      // Rows with the filtered value came back but none is acceptable (another currency): no paging needed.
+      if (rows.some(s.filterApplied ?? s.match)) return null
       // Rows came back but none match: the filter was ignored. Page.
     }
     for (let page = 0; page < s.maxPages; page++) {
@@ -100,28 +111,52 @@ export class SageClient {
     throw new Error(`Sage ${s.what} search stopped after ${s.maxPages} pages without finishing; check the trial company supports $filter`)
   }
 
-  findCustomerByEmail(email: string): Promise<SageCustomer | null> {
+  /**
+   * `accept` narrows by currency: Sage gives a customer one currency, so a
+   * rand customer must not be used for a dollar invoice (and the reverse).
+   */
+  findCustomerByEmail(email: string, accept: (c: SageCustomer) => boolean = () => true): Promise<SageCustomer | null> {
     const wanted = email.trim().toLowerCase()
+    const sameEmail = (c: SageCustomer) => (c.Email ?? "").trim().toLowerCase() === wanted
     return this.findOne<SageCustomer>({
       path: "/Customer/Get",
       field: "Email",
       value: wanted,
-      match: (c) => (c.Email ?? "").trim().toLowerCase() === wanted,
+      match: (c) => sameEmail(c) && accept(c),
+      filterApplied: sameEmail,
       orderby: "ID",
       maxPages: MAX_PAGES.customer,
       what: "customer",
     })
   }
 
-  createCustomer(name: string, email: string): Promise<SageCustomer> {
-    return this.request<SageCustomer>("POST", "/Customer/Save", {}, {
+  /**
+   * Field names follow Sage SA v2 as best known (Telephone, PostalAddress01..05,
+   * DeliveryAddress01..05, CurrencyId): shape to be replaced by a recorded
+   * sandbox answer. Only ever called when no customer exists; an existing Sage
+   * customer is never overwritten.
+   */
+  createCustomer(name: string, email: string, extra: CustomerExtras = {}): Promise<SageCustomer> {
+    const body: Record<string, unknown> = {
       ID: 0,
       Name: name,
-      ContactName: name,
+      ContactName: extra.contactName ?? name,
       Email: email.trim().toLowerCase(),
       Active: true,
       AcceptsElectronicInvoices: true,
-    })
+    }
+    if (extra.phone) body.Telephone = extra.phone
+    if (extra.address) {
+      const a = extra.address
+      const lines = [a.line1, a.line2, a.city, a.postalCode, a.country].filter((l): l is string => !!l)
+      lines.forEach((line, i) => {
+        const n = String(i + 1).padStart(2, "0")
+        body[`PostalAddress${n}`] = line
+        body[`DeliveryAddress${n}`] = line
+      })
+    }
+    if (extra.currencyId) body.CurrencyId = extra.currencyId
+    return this.request<SageCustomer>("POST", "/Customer/Save", {}, body)
   }
 
   findItemByCode(code: string): Promise<SageItem | null> {

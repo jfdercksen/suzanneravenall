@@ -24,17 +24,20 @@
  *   mistake against a live company. Scenarios: new customer + one item; same
  *   customer again (no customer search); company customer with several items
  *   and a voucher; the first order again (must skip: already in Sage); a USD
- *   order (held, no call); tax type unset (refused, no call).
+ *   order (posts a dollar invoice when SAGE_CURRENCY_ID_USD is set, else held,
+ *   no call); tax type unset (refused, no call); the first person buying in USD
+ *   (gets a second, dollar customer).
  */
 
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs"
 import { join } from "node:path"
 import { BasicAuth } from "../modules/sage/auth"
 import { SageClient } from "../modules/sage/client"
-import { sageConfigFromEnv, type SageConfig } from "../modules/sage/config"
+import { requireUsdCurrencyId, sageConfigFromEnv, type SageConfig } from "../modules/sage/config"
 import { SageHold } from "../modules/sage/errors"
 import { buildSageInvoice, invoiceTotalCents, type SageOrderSnapshot } from "../modules/sage/invoice"
 import { ItemResolver, resolveCustomerId } from "../modules/sage/resolvers"
+import { MemoryCustomerMapStore } from "../modules/sage/store"
 
 const ENV_FILE = join(__dirname, "..", "..", ".env.sage.local")
 const FIXTURES = join(__dirname, "..", "modules", "sage", "__fixtures__", "recorded")
@@ -107,6 +110,7 @@ async function discover(config: SageConfig, auth: BasicAuth): Promise<void> {
     log(`${path}: HTTP ${r.status}, ${results(r.body).length} row(s)`)
     if (name === "tax-types") for (const t of results(r.body)) log(`  tax type ${t.ID}: ${t.Name} (${t.Percentage}%)${t.IsDefault ? " default" : ""}`)
     if (name === "accounts") for (const a of results(r.body).filter((a) => /income|sales|revenue/i.test(String(a.Name ?? "")) || a.AccountCategory === 1)) log(`  account ${a.ID}: ${a.Name}`)
+    if (name === "currencies" && r.status < 400) log("  set SAGE_CURRENCY_ID_USD to the id of the dollar currency above to post dollar invoices")
     if (name === "currencies") log(`  currencies: ${r.status >= 400 ? `not available (HTTP ${r.status}): multi-currency may be off` : results(r.body).map((c) => `${c.ID} ${c.Code ?? c.Description ?? ""}`).join(", ") || "none"}`)
     if (name === "items") log(`  item codes: ${results(r.body).map((i) => i.Code).slice(0, 40).join(", ") || "none"}`)
     if (name === "tax-invoices-page") for (const inv of results(r.body)) log(`  invoice ${inv.ID} ref ${inv.Reference ?? ""}: line types ${((inv.Lines as Array<Record<string, unknown>>) ?? []).map((l) => l.LineType).join(",") || "(lines not in list answer)"}`)
@@ -148,27 +152,32 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
     return
   }
   log("WRITE: reviewer test set against the practice company")
-  const mapMem = new Map<string, number>()
-  const map = { get: async (k: string) => mapMem.get(k) ?? null, put: async (k: string, v: number) => void mapMem.set(k, v) }
+  const map = new MemoryCustomerMapStore()
   const itemMem = new Map<string, number>()
   const items = new ItemResolver(client, { get: async (k: string) => itemMem.get(k) ?? null, put: async (k: string, v: number) => void itemMem.set(k, v) })
   const codes = (process.env.SAGE_TEST_ITEM_CODES ?? "").split(",").map((s) => s.trim()).filter(Boolean)
 
   const post = async (label: string, o: SageOrderSnapshot, cfg: SageConfig = config) => {
     try {
-      if (o.currencyCode !== "ZAR") throw new SageHold(`${o.currencyCode} order held until the currency rule is agreed`)
+      if (o.currencyCode !== "ZAR" && o.currencyCode !== "USD") throw new SageHold(`${o.currencyCode} orders are held: only ZAR and USD are invoiced`)
+      const currency = o.currencyCode === "USD" ? "USD" : "ZAR"
+      // Unset SAGE_CURRENCY_ID_USD: the scenario reports held, no Sage call (throws SageConfigError, a SageHold).
+      const currencyId = currency === "USD" ? requireUsdCurrencyId(cfg) : null
       const reference = `SR-${String(o.displayId).padStart(5, "0")}`
       const existing = await client.findTaxInvoiceByReference(reference)
       if (existing) {
         log(`${label}: already-in-sage (${reference} is invoice ${existing.ID}); nothing posted`)
         return
       }
-      const customerId = await resolveCustomerId({ client, map, config: cfg, email: o.email, name: o.customerName })
+      const customerId = await resolveCustomerId({
+        client, map, config: cfg, email: o.email, name: o.companyName || o.customerName, currency,
+        extra: { contactName: o.customerName, phone: o.phone, address: o.address },
+      })
       const itemIds = await items.resolve(o.items.map((i) => i.sageItemCode).filter((c): c is string => !!c))
-      const { body, warnings } = buildSageInvoice({ order: o, customerId, taxTypeId: cfg.taxTypeId, incomeAccountId: cfg.incomeAccountId, itemIds })
+      const { body, warnings } = buildSageInvoice({ order: o, customerId, taxTypeId: cfg.taxTypeId, incomeAccountId: cfg.incomeAccountId, currencyId, salesRepId: cfg.salesRepId, itemIds })
       const saved = await client.saveTaxInvoice(body)
       save(`posted-${label}`, { request: body, response: saved })
-      log(`${label}: POSTED invoice ${saved.ID} ${saved.DocumentNumber ?? ""} ref ${reference}, total R${(invoiceTotalCents(body) / 100).toFixed(2)}${warnings.length ? `, warnings: ${warnings.join("; ")}` : ""}`)
+      log(`${label}: POSTED invoice ${saved.ID} ${saved.DocumentNumber ?? ""} ref ${reference}, customer ${customerId}, total ${currency === "USD" ? "$" : "R"}${(invoiceTotalCents(body) / 100).toFixed(2)}${warnings.length ? `, warnings: ${warnings.join("; ")}` : ""}`)
     } catch (err) {
       const held = err instanceof SageHold
       log(`${label}: ${held ? "HELD" : "FAILED"}: ${err instanceof Error ? err.message : String(err)}`)
@@ -191,9 +200,14 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
     }),
   )
   await post("4-first-order-again", order(1))
-  await post("5-usd-order", order(5, { currencyCode: "USD", total: 230 }))
+  // A fresh buyer in dollars: posts a dollar invoice when SAGE_CURRENCY_ID_USD is set, else reports held.
+  await post("5-usd-order-posts-dollar-invoice", order(5, { currencyCode: "USD", total: 230, email: "sandbox.usd@aiautomations.co.za", customerName: "Sandbox Dollar", items: [{ ...order(5).items[0], unitPrice: 230, sageItemCode: code(0) }] }))
   await post("6-tax-type-unset", order(6), { ...config, taxTypeId: null })
-  log(`customer searches/creates: ${mapMem.size} distinct customer(s) for 4 posting scenarios`)
+  // The person from scenario 1 (a rand customer) now buys in dollars: Sage must end up with a second, dollar customer.
+  await post("7-same-person-buys-in-usd", order(7, { currencyCode: "USD", total: 230, items: [{ ...order(7).items[0], unitPrice: 230, sageItemCode: code(0) }] }))
+  const [zarId, usdId] = [await map.get("sandbox.client@aiautomations.co.za", "ZAR"), await map.get("sandbox.client@aiautomations.co.za", "USD")]
+  log(`same person: rand customer ${zarId ?? "none"}, dollar customer ${usdId ?? "none"}${zarId !== null && usdId !== null && zarId !== usdId ? " (two customers, as expected)" : ""}`)
+  log(`customers known to the run: ${map.map.size}`)
 }
 
 async function main(): Promise<void> {

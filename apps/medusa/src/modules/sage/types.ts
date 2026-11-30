@@ -6,6 +6,9 @@ export interface SageCustomer {
   Email?: string
   ContactName?: string
   Active?: boolean
+  /** The customer's currency; absent or null means the company's home currency (rand). */
+  CurrencyId?: number | null
+  Currency?: { ID?: number | null } | null
 }
 
 export interface SageItem {
@@ -51,6 +54,11 @@ export interface SageInvoiceBody {
   Reference: string
   Message: string
   Lines: SageInvoiceLine[]
+  /** Foreign currency invoice (dollars): Sage's currency id. */
+  CurrencyId?: number
+  /** Only when the order carries a settlement rate; whether Sage needs one is a sandbox check. */
+  ExchangeRate?: number
+  SalesRepresentativeId?: number
 }
 
 /** Options medusa-config.js passes to the module shell (basic auth values; the link reads env directly). */

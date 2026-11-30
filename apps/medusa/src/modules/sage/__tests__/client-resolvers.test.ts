@@ -180,7 +180,7 @@ describe('resolveCustomerId', () => {
   it('creates the customer when Sage has none, then stores it', async () => {
     const d = mk()
     expect(await resolveCustomerId({ ...d, config, email: 'new@x.co', name: 'New Buyer' })).toBe(41)
-    expect(d.client.createCustomer).toHaveBeenCalledWith('New Buyer', 'new@x.co')
+    expect(d.client.createCustomer).toHaveBeenCalledWith('New Buyer', 'new@x.co', { currencyId: null })
     expect(await d.map.get('new@x.co')).toBe(41)
   })
 

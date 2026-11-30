@@ -1,11 +1,12 @@
 /**
  * Order to Sage TaxInvoice/Save body: pure functions, no I/O.
  *
- * Amounts: on this shop Medusa amounts are MINOR units (249000 = R2,490.00) in
- * every currency. buildSageOrderSnapshot converts each amount to rand exactly
- * once, through centsToRand (BigNumber-aware via toAmount, rounded to 2
- * decimals); everything after that (this builder, the job payload, the Sage
- * body) is in rand. Arithmetic here is in whole cents so the invoice total
+ * Amounts: on this shop Medusa amounts are MINOR units (249000 = R2,490.00,
+ * 23000 = $230.00) in every currency. buildSageOrderSnapshot converts each
+ * amount to major units of the order's own currency exactly once, through
+ * centsToMajor (BigNumber-aware via toAmount, rounded to 2 decimals);
+ * everything after that (this builder, the job payload, the Sage body) is in
+ * those major units, so a dollar order gives a true dollar invoice. Arithmetic here is in whole cents so the invoice total
  * equals the order total exactly.
  *
  * Lines: a variant with variant.metadata.sage_item_code that Sage knows becomes
@@ -22,7 +23,7 @@
  * refund subscriber exists in this app.
  */
 
-import { orderBuyer, srInvoiceReference, toOrderSnapshot } from "@suzanne/integrations"
+import { orderBusiness, orderBuyer, srInvoiceReference, toOrderSnapshot } from "@suzanne/integrations"
 import { toAmount } from "../payment-payfast/cancel-plan"
 import { SageConfigError } from "./errors"
 import { LINE_TYPE_ACCOUNT, LINE_TYPE_ITEM, type SageInvoiceBody, type SageInvoiceLine } from "./types"
@@ -32,12 +33,12 @@ export type SageOrderItem = {
   productTitle: string | null
   variantTitle: string | null
   quantity: number
-  /** Rand (converted from Medusa cents), tax inclusive. */
+  /** Major units of the order's currency (converted from Medusa cents), tax inclusive. */
   unitPrice: number
   sageItemCode: string | null
 }
 
-/** What the SAGE_INVOICE job carries: plain JSON, amounts in rand. */
+/** What the SAGE_INVOICE job carries: plain JSON, amounts in major units of the order's currency. */
 export type SageOrderSnapshot = {
   id: string
   displayId: number | null
@@ -45,15 +46,52 @@ export type SageOrderSnapshot = {
   total: number
   createdAt: string
   email: string
+  /** The person. */
   customerName: string
+  /** Business order: the company, used as the Sage customer Name (the person is then ContactName). */
+  companyName?: string | null
+  phone?: string | null
+  /** Billing address, for a new Sage customer's postal and delivery address. */
+  address?: SageOrderAddress | null
+  /** Settlement rate from the order metadata (`settlement_rate`), when something recorded one. Nothing writes it today. */
+  exchangeRate?: number | null
   items: SageOrderItem[]
 }
 
+export type SageOrderAddress = { line1: string | null; line2: string | null; city: string | null; postalCode: string | null; country: string | null }
+
 const cents = (amount: number): number => Math.round(amount * 100)
 
-/** The one place Medusa minor units (cents) become rand: 249000 -> 2490, rounded to 2 decimals. */
-export function centsToRand(value: unknown): number {
+/** The one place Medusa minor units (cents) become major units: 249000 -> 2490, rounded to 2 decimals. Works for rand and dollars. */
+export function centsToMajor(value: unknown): number {
   return Math.round(toAmount(value as never)) / 100
+}
+
+/** The old name, kept working. */
+export const centsToRand = centsToMajor
+
+type RawAddress = {
+  address_1?: string | null
+  address_2?: string | null
+  city?: string | null
+  postal_code?: string | null
+  country_code?: string | null
+  phone?: string | null
+  company?: string | null
+}
+
+const clean = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, 120) : null)
+
+function addressOf(a: RawAddress | null | undefined): SageOrderAddress | null {
+  if (!a) return null
+  const out = { line1: clean(a.address_1), line2: clean(a.address_2), city: clean(a.city), postalCode: clean(a.postal_code), country: clean(a.country_code)?.toUpperCase() ?? null }
+  return Object.values(out).some(Boolean) ? out : null
+}
+
+/** metadata.settlement_rate as a positive number, else null. No payment provider stores one today. */
+function settlementRate(metadata: Record<string, unknown> | null | undefined): number | null {
+  const n = Number(metadata?.settlement_rate)
+  return Number.isFinite(n) && n > 0 ? n : null
 }
 
 type RawItem = {
@@ -72,6 +110,10 @@ export function buildSageOrderSnapshot(order: unknown, receivedAt: Date = new Da
     total?: unknown
     created_at?: string | Date | null
     items?: RawItem[] | null
+    metadata?: Record<string, unknown> | null
+    billing_address?: RawAddress | null
+    shipping_address?: RawAddress | null
+    customer?: { phone?: string | null } | null
   }
   const plain = toOrderSnapshot(order)
   const buyer = orderBuyer({ ...plain, customer: { ...plain.customer, email: plain.customer?.email || plain.email } })
@@ -81,9 +123,13 @@ export function buildSageOrderSnapshot(order: unknown, receivedAt: Date = new Da
     id: raw.id,
     displayId: Number.isInteger(display) && display > 0 ? display : null,
     currencyCode: String(raw.currency_code ?? "").toUpperCase(),
-    total: centsToRand(raw.total),
+    total: centsToMajor(raw.total),
     createdAt: Number.isNaN(created.getTime()) ? receivedAt.toISOString() : created.toISOString(),
     email: buyer.email,
+    companyName: orderBusiness({ metadata: raw.metadata, billing_address: raw.billing_address })?.companyName ?? null,
+    phone: clean(raw.billing_address?.phone) ?? clean(raw.shipping_address?.phone) ?? clean(raw.customer?.phone),
+    address: addressOf(raw.billing_address ?? raw.shipping_address),
+    exchangeRate: settlementRate(raw.metadata),
     customerName: `${buyer.firstName} ${buyer.lastName === buyer.firstName ? "" : buyer.lastName}`.trim(),
     items: (raw.items ?? []).map((item) => {
       const code = item.variant?.metadata?.sage_item_code
@@ -92,7 +138,7 @@ export function buildSageOrderSnapshot(order: unknown, receivedAt: Date = new Da
         productTitle: item.variant?.product?.title ?? null,
         variantTitle: item.variant?.title ?? null,
         quantity: toAmount(item.quantity as never) || 1,
-        unitPrice: centsToRand(item.unit_price),
+        unitPrice: centsToMajor(item.unit_price),
         sageItemCode: typeof code === "string" && code.trim() ? code.trim() : null,
       }
     }),
@@ -115,6 +161,10 @@ export type BuildInput = {
   customerId: number
   taxTypeId: number | null
   incomeAccountId: number | null
+  /** Dollar invoice: Sage's currency id (SAGE_CURRENCY_ID_USD). Null for rand. */
+  currencyId?: number | null
+  /** SAGE_SALES_REP_ID, optional. */
+  salesRepId?: number | null
   /** Sage item id per code: a number = known, null = Sage has no such code, missing = not looked up. */
   itemIds: Record<string, number | null | undefined>
 }
@@ -183,6 +233,10 @@ export function buildSageInvoice(input: BuildInput): { body: SageInvoiceBody; wa
       Reference: srInvoiceReference(order.displayId),
       Message: "Thank you for your purchase.",
       Lines: lines,
+      ...(input.currencyId ? { CurrencyId: input.currencyId } : {}),
+      // Sent only when the order carries a rate; whether Sage SA needs one is a sandbox check.
+      ...(input.currencyId && order.exchangeRate ? { ExchangeRate: order.exchangeRate } : {}),
+      ...(input.salesRepId ? { SalesRepresentativeId: input.salesRepId } : {}),
     },
     warnings,
   }

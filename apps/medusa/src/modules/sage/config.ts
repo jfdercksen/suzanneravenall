@@ -22,6 +22,12 @@ export type SageConfig = {
   incomeAccountId: number | null
   customerMode: SageCustomerMode
   cashCustomerId: number | null
+  /** SAGE_CURRENCY_ID_USD: Sage's id of the dollar currency. Unset = USD orders are held. */
+  currencyIdUsd: number | null
+  /** SAGE_CASH_CUSTOMER_ID_USD: the cash customer for dollar orders (cash mode). */
+  cashCustomerIdUsd: number | null
+  /** SAGE_SALES_REP_ID: optional, put on the invoice as SalesRepresentativeId. */
+  salesRepId: number | null
 }
 
 export const DEFAULT_SAGE_BASE_URL = "https://accounting.sageone.co.za/api/2.0.0"
@@ -51,6 +57,9 @@ export function sageConfigFromEnv(env: Env = process.env): SageConfig {
     incomeAccountId: optionalId(env, "SAGE_INCOME_ACCOUNT_ID"),
     customerMode: modeRaw,
     cashCustomerId: optionalId(env, "SAGE_CASH_CUSTOMER_ID"),
+    currencyIdUsd: optionalId(env, "SAGE_CURRENCY_ID_USD"),
+    cashCustomerIdUsd: optionalId(env, "SAGE_CASH_CUSTOMER_ID_USD"),
+    salesRepId: optionalId(env, "SAGE_SALES_REP_ID"),
   }
 }
 
@@ -62,9 +71,21 @@ export function requireTaxTypeId(config: SageConfig): number {
   return config.taxTypeId
 }
 
-/** Cash mode needs its customer; per_customer returns null. */
-export function requireCashCustomerId(config: SageConfig): number | null {
+export type SageCurrency = "ZAR" | "USD"
+
+/** Cash mode needs its customer (one per currency); per_customer returns null. */
+export function requireCashCustomerId(config: SageConfig, currency: SageCurrency = "ZAR"): number | null {
   if (config.customerMode !== "cash") return null
+  if (currency === "USD") {
+    if (config.cashCustomerIdUsd === null) throw new SageConfigError("SAGE_CUSTOMER_MODE=cash needs SAGE_CASH_CUSTOMER_ID_USD for dollar orders")
+    return config.cashCustomerIdUsd
+  }
   if (config.cashCustomerId === null) throw new SageConfigError("SAGE_CUSTOMER_MODE=cash needs SAGE_CASH_CUSTOMER_ID")
   return config.cashCustomerId
+}
+
+/** A dollar invoice needs Sage's currency id. Never guessed. */
+export function requireUsdCurrencyId(config: SageConfig): number {
+  if (config.currencyIdUsd === null) throw new SageConfigError("SAGE_CURRENCY_ID_USD is not set; dollar orders are held until it is")
+  return config.currencyIdUsd
 }

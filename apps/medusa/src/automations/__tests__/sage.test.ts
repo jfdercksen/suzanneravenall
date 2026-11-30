@@ -358,3 +358,42 @@ describe('sweepSageInvoices (M3)', () => {
     expect(await m.run()).toEqual({ checked: 1, recovered: 0 })
   })
 })
+
+describe('dollar orders', () => {
+  const usdOrder = (over: Record<string, unknown> = {}) =>
+    graphOrder({ currency_code: 'usd', total: 15500, items: [{ ...graphOrder().items[0], unit_price: 15500 }], ...over })
+
+  it('SAGE_CURRENCY_ID_USD set: posts a true dollar invoice with the currency id and sales rep', async () => {
+    const s = setup({ env: { SAGE_CURRENCY_ID_USD: '7', SAGE_SALES_REP_ID: '3' } })
+    const { job } = await run(s, usdOrder())
+    expect(job.result).toMatchObject({ outcome: 'posted' })
+    expect(s.posted[0]).toMatchObject({ CurrencyId: 7, SalesRepresentativeId: 3, Reference: 'SR-00412', Lines: [{ UnitPriceInclusive: 155 }] })
+    expect('ExchangeRate' in (s.posted[0] as object)).toBe(false)
+    expect(s.sageCalls).toContain('POST /Customer/Save')
+  })
+
+  it('unset: held, no Sage call, the alert names SAGE_CURRENCY_ID_USD', async () => {
+    const s = setup()
+    const { job } = await run(s, usdOrder())
+    expect(job.result).toMatchObject({ outcome: 'held' })
+    expect(s.sageCalls).toEqual([])
+    expect(s.alerts).toHaveLength(1)
+    expect(s.alerts[0].lines[0]).toContain('SAGE_CURRENCY_ID_USD')
+  })
+
+  it('any other currency stays held, even with the dollar id set', async () => {
+    const s = setup({ env: { SAGE_CURRENCY_ID_USD: '7' } })
+    const { job } = await run(s, usdOrder({ currency_code: 'eur' }))
+    expect(job.result).toMatchObject({ outcome: 'held' })
+    expect(s.sageCalls).toEqual([])
+  })
+
+  it('cash mode: dollars use SAGE_CASH_CUSTOMER_ID_USD, else held', async () => {
+    const ok = setup({ env: { SAGE_CURRENCY_ID_USD: '7', SAGE_CUSTOMER_MODE: 'cash', SAGE_CASH_CUSTOMER_ID: '8', SAGE_CASH_CUSTOMER_ID_USD: '9' } })
+    await run(ok, usdOrder())
+    expect(ok.posted[0]).toMatchObject({ CustomerId: 9 })
+    const held = setup({ env: { SAGE_CURRENCY_ID_USD: '7', SAGE_CUSTOMER_MODE: 'cash', SAGE_CASH_CUSTOMER_ID: '8' } })
+    expect((await run(held, usdOrder())).job.result).toMatchObject({ outcome: 'held' })
+    expect(held.sageCalls).toEqual([])
+  })
+})
