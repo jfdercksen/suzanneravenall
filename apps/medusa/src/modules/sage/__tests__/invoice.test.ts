@@ -77,6 +77,15 @@ describe('buildSageInvoice', () => {
     expect(invoiceTotalCents(buildSageInvoice({ ...base, order: o, itemIds: { 'RC-1': 1 } }).body)).toBe(30)
   })
 
+  it('puts several of one product without an item code on one account line of quantity 1 (Sage refuses more)', () => {
+    const o = order({ total: 2599.98, items: [{ ...order().items[0], sageItemCode: null, quantity: 2, unitPrice: 1299.99 }] })
+    const { body } = buildSageInvoice({ ...base, order: o, itemIds: {} })
+    expect(body.Lines).toHaveLength(1)
+    expect(body.Lines[0]).toMatchObject({ Quantity: 1, UnitPriceInclusive: 2599.98 })
+    expect(body.Lines[0].Description).toContain('(2 x 1299.99)')
+    expect(invoiceTotalCents(body)).toBe(259998)
+  })
+
   it('dates the invoice in SAST: 23:30 UTC is already tomorrow in Johannesburg', () => {
     expect(sastDate('2026-11-26T23:30:00Z')).toBe('2026-11-27')
     expect(sastDate('2026-11-26T21:59:00Z')).toBe('2026-11-26')

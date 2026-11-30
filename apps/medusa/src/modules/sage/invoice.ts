@@ -213,7 +213,11 @@ export function buildSageInvoice(input: BuildInput): { body: SageInvoiceBody; wa
         ? `line ${i + 1} (${description}): item code "${code}" is not known in Sage, posted to the income account`
         : `line ${i + 1} (${description}): the variant has no sage_item_code, posted to the income account`,
     )
-    return accountLine(description, item.quantity, unit)
+    // Sage refuses an account line with a quantity other than 1 (sandbox, 30 Nov 2026:
+    // "Account Lines can only have a Quantity of 1"), so several of one product go on
+    // one line at the line total, with the count in the description.
+    if (item.quantity === 1) return accountLine(description, 1, unit)
+    return accountLine(`${description} (${item.quantity} x ${unit.toFixed(2)})`, 1, (cents(item.unitPrice) * item.quantity) / 100)
   })
 
   // A voucher (negative) or a fee (positive) is the gap between the lines and what the buyer paid.
