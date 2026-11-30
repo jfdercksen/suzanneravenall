@@ -234,6 +234,43 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
   const [zarId, usdId] = [await map.get("sandbox.client@aiautomations.co.za", "ZAR"), await map.get("sandbox.client@aiautomations.co.za", "USD")]
   log(`same person: rand customer ${zarId ?? "none"}, dollar customer ${usdId ?? "none"}${zarId !== null && usdId !== null && zarId !== usdId ? " (two customers, as expected)" : ""}`)
   log(`customers known to the run: ${map.map.size}`)
+
+  // Item-code lines (SAGE_TEST_ITEM=S0126): the test makes sure the item exists in the
+  // practice company (test set-up only; the live link never creates items), then posts
+  // one order whose line carries that code, and one whose code Sage does not know.
+  const testItem = (process.env.SAGE_TEST_ITEM ?? "").trim()
+  if (testItem) {
+    await ensureTestItem(config, client, testItem)
+    await post("8-item-code-line", order(8, { items: [{ ...order(8).items[0], sageItemCode: testItem }] }))
+    await post("9-unknown-item-code", order(9, { items: [{ ...order(9).items[0], sageItemCode: "SR-NO-SUCH-ITEM" }] }))
+  }
+}
+
+/** Test set-up: create the item in the practice company when it is missing (Item/Save). */
+async function ensureTestItem(config: SageConfig, client: SageClient, code: string): Promise<void> {
+  const found = await client.findItemByCode(code)
+  if (found) {
+    log(`test item ${code}: already in Sage (id ${found.ID})`)
+    return
+  }
+  const auth = new BasicAuth({ email: config.email, password: config.password })
+  const q = new URLSearchParams({ apikey: config.apiKey, companyid: config.companyId })
+  const res = await fetch(`${config.baseUrl}/Item/Save?${q.toString()}`, {
+    method: "POST",
+    headers: { ...(await auth.headers()), "Content-Type": "application/json" },
+    body: JSON.stringify({ ID: 0, Code: code, Description: "Sandbox test item (Rapid Repatterning Session)", Active: true, Physical: false, PriceInclusive: 2490 }),
+    signal: AbortSignal.timeout(20_000),
+  })
+  const text = await res.text()
+  let body: unknown = text
+  try {
+    body = JSON.parse(text)
+  } catch {
+    /* keep text */
+  }
+  save(`item-save-${code}`, { status: res.status, body })
+  if (!res.ok) throw new Error(`Item/Save for ${code} failed: ${res.status} ${text.slice(0, 300)}`)
+  log(`test item ${code}: created in Sage (id ${String((body as { ID?: number }).ID)})`)
 }
 
 async function main(): Promise<void> {
