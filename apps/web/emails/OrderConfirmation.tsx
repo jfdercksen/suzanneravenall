@@ -235,7 +235,7 @@ export default function OrderConfirmation({
           {inPersonArranged && (
             <Section style={{ backgroundColor: NAVY, padding: '32px 40px', marginBottom: '0' }}>
               <Text style={{ color: BLUE, fontSize: '11px', fontWeight: '700', letterSpacing: '0.15em', textTransform: 'uppercase', margin: '0 0 12px' }}>
-                Your In-Person Session
+                Your Face-to-Face Session
               </Text>
               <Text style={{ color: '#ffffff', fontSize: '14px', lineHeight: '1.6', margin: 0 }}>
                 {IN_PERSON_ARRANGED_LINE}

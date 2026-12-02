@@ -69,11 +69,12 @@ export function sessionBookingUrl(baseUrl: string, line: SessionLine, booker: Se
   return `${base}/session-${sessionDurationMinutes(line)}${query ? `?${query}` : ''}`
 }
 
-const IN_PERSON_RE = /\bin[\s-]?person\b/i
+const IN_PERSON_RE = /\b(?:in[\s-]?person|face[\s-]to[\s-]face)\b/i
 
 /**
  * An in-person session is arranged by the team, never self-booked (Shayna,
- * 27 Nov 2026). The variant title says so ("90 min in-person"); when the
+ * 27 Nov 2026), meaning face to face in the same venue (Suzanne, 2 Dec 2026).
+ * The variant title says so ("90 min in-person" or "90 min face to face"); when the
  * line has no variant title the product title is read instead.
  */
 export function isInPersonSession(line: SessionLine): boolean {

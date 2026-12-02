@@ -90,7 +90,7 @@ function buildPlainText(order: OrderEmailData, invoice: InvoiceDelivery): string
     ...(order.calBookingUrl
       ? ['BOOK YOUR SESSION', '=================', `Choose a date and time: ${order.calBookingUrl}`, BOOKING_LINK_REUSE_LINE, '']
       : []),
-    ...(order.inPersonArranged ? ['YOUR IN-PERSON SESSION', '=====================', IN_PERSON_ARRANGED_LINE, ''] : []),
+    ...(order.inPersonArranged ? ['YOUR FACE-TO-FACE SESSION', '=========================', IN_PERSON_ARRANGED_LINE, ''] : []),
     ...(order.downloads && order.downloads.length > 0
       ? [
           'YOUR DOWNLOADS',

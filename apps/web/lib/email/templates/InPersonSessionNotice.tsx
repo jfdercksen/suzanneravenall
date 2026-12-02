@@ -2,8 +2,8 @@ import { Body, Container, Head, Heading, Hr, Html, Preview, Section, Text } from
 
 /**
  * Staff notice that a client bought an in-person session. In-person sessions
- * are never self-booked: Suzanne sets aside one day a month and the team
- * contacts the client to agree the day (Shayna, 27 Nov 2026).
+ * (face to face, in the same venue) are never self-booked: the team contacts
+ * the client to agree the day (Shayna, 27 Nov 2026; Suzanne, 2 Dec 2026).
  */
 
 export interface InPersonSessionLine {

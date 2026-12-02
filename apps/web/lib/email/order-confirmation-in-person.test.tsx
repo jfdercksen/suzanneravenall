@@ -10,7 +10,7 @@ import { IN_PERSON_ARRANGED_LINE } from '../booking/in-person-copy'
 import type { OrderEmailData } from './types'
 
 const PARAGRAPH =
-  'Your in-person session is arranged by our team. Suzanne sets aside one day a month for in-person sessions, and we will contact you to agree the date and time.'
+  'Your face-to-face session is arranged by our team, and we will contact you to agree the date and time.'
 
 const base: OrderEmailData = {
   id: 'order_1',

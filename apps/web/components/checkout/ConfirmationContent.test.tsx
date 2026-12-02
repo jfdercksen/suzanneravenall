@@ -149,7 +149,7 @@ describe('ConfirmationContent', () => {
 
   describe('in-person sessions (27 Nov 2026)', () => {
     const PARAGRAPH =
-      'Your in-person session is arranged by our team. Suzanne sets aside one day a month for in-person sessions, and we will contact you to agree the date and time.'
+      'Your face-to-face session is arranged by our team, and we will contact you to agree the date and time.'
     const base = {
       status: 'completed',
       orderNumber: 76,

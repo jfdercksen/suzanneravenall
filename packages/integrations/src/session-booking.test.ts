@@ -196,7 +196,11 @@ describe('isInPersonSession', () => {
     ['90 min in-person', true],
     ['90 min In Person', true],
     ['Package of 04 (60 min in person)', true],
+    ['90 min face to face', true],
+    ['60 min Face-to-Face', true],
     ['90 min online', false],
+    ['Live via Zoom', false],
+    ['Self Study', false],
     ['', false],
   ])('reads the variant title %j as %s', (variantTitle, expected) => {
     expect(isInPersonSession({ variantTitle })).toBe(expected)
