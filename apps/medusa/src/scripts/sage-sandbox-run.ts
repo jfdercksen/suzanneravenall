@@ -211,6 +211,26 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
     }
   }
 
+  // SAGE_SCENARIO=carla-review: only one invoice for Carla (2 Dec 2026), showing the SR_
+  // reference, SAGE_INVOICE_MESSAGE (the banking details) and both SKU forms: a line on the
+  // Sage item SAGE_TEST_ITEM, and a line whose code Sage does not know (account line, code kept).
+  if ((process.env.SAGE_SCENARIO ?? "").trim() === "carla-review") {
+    const testItem = (process.env.SAGE_TEST_ITEM ?? "").trim()
+    if (!testItem) throw new Error("SAGE_SCENARIO=carla-review needs SAGE_TEST_ITEM")
+    await ensureTestItem(config, client, testItem)
+    await post(
+      "10-carla-review",
+      order(10, {
+        total: 2490 + 1660,
+        items: [
+          { ...order(10).items[0], sageItemCode: testItem },
+          { title: "Akashic Coaching Session", productTitle: "Akashic Coaching / Clearing Session", variantTitle: "60 min", quantity: 1, unitPrice: 1660, sageItemCode: "S0123" },
+        ],
+      }),
+    )
+    return
+  }
+
   const code = (i: number) => codes[i] ?? null
   await post("1-new-customer-one-item", order(1, { items: [{ ...order(1).items[0], sageItemCode: code(0) }] }))
   await post("2-same-customer-again", order(2, { items: [{ ...order(2).items[0], sageItemCode: code(0) }] }))
