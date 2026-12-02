@@ -1,5 +1,5 @@
 {
-  "source": "infra/scripts/catalogue-parity/parity.csv (14 Oct 2026, new variant to WooCommerce product) joined to the old shop public product list read 26 Nov 2026 (wp-json/wc/store/v1/products, sku field)",
+  "source": "infra/scripts/catalogue-parity/parity.csv (14 Oct 2026, new variant to WooCommerce product) joined to the old shop public product list read 26 Nov 2026 (wp-json/wc/store/v1/products, sku field); five codes added by hand from Carla's answer of 2 Dec 2026 (S0119, S0121, S0137, S0198, S0247)",
   "read_at": "2026-11-26",
   "entries": [
     {
@@ -855,8 +855,8 @@
       "variant_title": "Recorded series",
       "woo_id": null,
       "woo_name": null,
-      "sage_item_code": null,
-      "parity_status": "NO MATCH on current site"
+      "sage_item_code": "S0121",
+      "parity_status": "Carla, 2 Dec 2026"
     },
     {
       "handle": "love-relationships-group-session",
@@ -959,8 +959,8 @@
       "variant_title": "Recorded series",
       "woo_id": null,
       "woo_name": null,
-      "sage_item_code": null,
-      "parity_status": "NO MATCH on current site"
+      "sage_item_code": "S0137",
+      "parity_status": "Carla, 2 Dec 2026"
     },
     {
       "handle": "coherence-muscle-testing-self-study-online-2",
@@ -1087,8 +1087,8 @@
       "variant_title": "Self Study",
       "woo_id": null,
       "woo_name": null,
-      "sage_item_code": null,
-      "parity_status": "NO MATCH on current site"
+      "sage_item_code": "S0198",
+      "parity_status": "Carla, 2 Dec 2026"
     },
     {
       "handle": "mentorship-single-session-live",
@@ -1161,6 +1161,22 @@
       "woo_name": "Ravenall Institute Certification Observation Fee",
       "sage_item_code": "S0184",
       "parity_status": "OK"
+    },
+    {
+      "handle": "brainwave-club",
+      "variant_title": "Partner product",
+      "woo_id": null,
+      "woo_name": "Brainwave Club",
+      "sage_item_code": "S0119",
+      "parity_status": "Carla, 2 Dec 2026"
+    },
+    {
+      "handle": "suzanne-ravenall-coaching-app",
+      "variant_title": "Once-off",
+      "woo_id": null,
+      "woo_name": null,
+      "sage_item_code": "S0247",
+      "parity_status": "Carla, 2 Dec 2026 (new code)"
     }
   ]
 }

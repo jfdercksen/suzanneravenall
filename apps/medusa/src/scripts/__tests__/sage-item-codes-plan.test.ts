@@ -99,12 +99,12 @@ describe("planTable", () => {
 })
 
 describe("the committed catalogue map", () => {
-  it("has 145 entries, 142 with an S-code, and no code used twice", () => {
+  it("has 147 entries, all with an S-code (Carla filled the last five, 2 Dec 2026), and no code used twice", () => {
     const entries = (data as { entries: MapEntry[] }).entries
     const codes = entries.map((e) => e.sage_item_code).filter((c): c is string => !!c)
-    expect(entries).toHaveLength(145)
-    expect(codes).toHaveLength(142)
-    expect(new Set(codes).size).toBe(142)
+    expect(entries).toHaveLength(147)
+    expect(codes).toHaveLength(147)
+    expect(new Set(codes).size).toBe(147)
     expect(codes.every((c) => /^S\d{4}$/.test(c))).toBe(true)
   })
 })
