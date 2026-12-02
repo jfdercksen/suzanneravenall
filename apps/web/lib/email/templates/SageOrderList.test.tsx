@@ -12,7 +12,7 @@ const base: SageOrderListData = {
   toDate: '2026-11-23',
   orders: [
     {
-      reference: 'SR-00042',
+      reference: 'SR_00042',
       createdAt: '2026-11-23T12:03:00.000Z',
       createdAtLabel: '2026-11-23 14:03',
       customerName: 'Jane Doe',
@@ -31,13 +31,13 @@ const base: SageOrderListData = {
     },
   ],
   incomplete: false,
-  refunds: [{ reference: 'SR-00007', refundedAt: '2026-11-23T09:00:00.000Z', refundedAtLabel: '2026-11-23 11:00', amount: 5, currency: 'ZAR', note: null }],
+  refunds: [{ reference: 'SR_00007', refundedAt: '2026-11-23T09:00:00.000Z', refundedAtLabel: '2026-11-23 11:00', amount: 5, currency: 'ZAR', note: null }],
 }
 
 describe('SageOrderList template', () => {
   it('renders the order, no-code marker, voucher, refunds and footer', async () => {
     const html = await render(createElement(SageOrderList, { data: base }))
-    for (const s of ['SR-00042', 'no code, check', 'SPRING10', 'ZAR 90.00', 'Refunds', 'SR-00007', 'keep it within the team', 'VAT 4123456789']) {
+    for (const s of ['SR_00042', 'no code, check', 'SPRING10', 'ZAR 90.00', 'Refunds', 'SR_00007', 'keep it within the team', 'VAT 4123456789']) {
       expect(html).toContain(s)
     }
     expect(html).toContain('Type the SR number in the Sage invoice reference field')

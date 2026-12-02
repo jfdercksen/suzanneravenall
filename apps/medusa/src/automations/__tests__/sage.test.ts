@@ -47,7 +47,7 @@ function setup(opts: { env?: Record<string, string>; sage?: Partial<Sage>; failP
     const u = new URL(input)
     const path = u.pathname.replace('/api/2.0.0', '')
     sageCalls.push(`${init?.method ?? 'GET'} ${path}`)
-    if (path === '/TaxInvoice/Get' && opts.invoiceAppearsAfterFirstLookup && ++invoiceLookups >= 2) return list([{ ID: 888, DocumentNumber: 'INV0888', Reference: 'SR-00412' }])
+    if (path === '/TaxInvoice/Get' && opts.invoiceAppearsAfterFirstLookup && ++invoiceLookups >= 2) return list([{ ID: 888, DocumentNumber: 'INV0888', Reference: 'SR_00412' }])
     if (path === '/TaxInvoice/Get') return list(sage.invoices.filter((i) => u.searchParams.get('$filter')?.includes(`'${i.Reference}'`)))
     if (path === '/Customer/Get') return list(sage.customers.filter((c) => u.searchParams.get('$filter')?.includes(`'${c.Email}'`)))
     if (path === '/Item/Get') return list(sage.items.filter((i) => u.searchParams.get('$filter')?.includes(`'${i.Code}'`)))
@@ -96,7 +96,7 @@ describe('SAGE_INVOICE handler', () => {
     expect(outcome).toBe('done')
     expect((job.result as { outcome: string }).outcome).toBe('posted')
     expect(s.posted).toHaveLength(1)
-    expect(s.posted[0]).toMatchObject({ Reference: 'SR-00412', CustomerId: 55, Inclusive: true, Lines: [{ SelectionId: 31, UnitPriceInclusive: 1500 }] })
+    expect(s.posted[0]).toMatchObject({ Reference: 'SR_00412', CustomerId: 55, Inclusive: true, Lines: [{ SelectionId: 31, UnitPriceInclusive: 1500 }] })
     expect(s.metadata.order_01QA).toMatchObject({
       existing: 'keep', payfast_payment_id: 'pf1', sage_invoice_id: '900', sage_document_number: 'INV0900', sage_synced_at: T0.toISOString(),
     })
@@ -111,7 +111,7 @@ describe('SAGE_INVOICE handler', () => {
   })
 
   it('already in Sage: writes its ids to the order and posts nothing', async () => {
-    const s = setup({ sage: { invoices: [{ ID: 777, DocumentNumber: 'INV0777', Reference: 'SR-00412' }] } })
+    const s = setup({ sage: { invoices: [{ ID: 777, DocumentNumber: 'INV0777', Reference: 'SR_00412' }] } })
     const { job } = await run(s)
     expect((job.result as { outcome: string }).outcome).toBe('already-in-sage')
     expect(s.posted).toHaveLength(0)
@@ -129,7 +129,7 @@ describe('SAGE_INVOICE handler', () => {
     expect(s.sageCalls).toEqual([])
     expect(s.alerts).toHaveLength(1)
     expect(s.alerts[0].subject).toContain('held')
-    expect(s.alerts[0].lines.join(' ')).toContain('SR-00412')
+    expect(s.alerts[0].lines.join(' ')).toContain('SR_00412')
     expect(s.alerts[0].lines.join(' ')).not.toContain('ann@example.com')
   })
 
@@ -222,7 +222,7 @@ describe('SAGE_INVOICE handler', () => {
     expect(s.sageCalls).toEqual([])
     expect(s.writeMetadata).not.toHaveBeenCalled()
     const line = quiet.info.mock.calls.map((c) => String(c[0])).find((m) => m.startsWith('[sage:shadow]'))!
-    expect(line).toContain('SR-00412')
+    expect(line).toContain('SR_00412')
     expect(line).toContain('1500.00 ZAR')
     expect(line).not.toContain('ann@example.com')
   })
@@ -367,7 +367,7 @@ describe('dollar orders', () => {
     const s = setup({ env: { SAGE_CURRENCY_ID_USD: '7', SAGE_SALES_REP_ID: '3' } })
     const { job } = await run(s, usdOrder())
     expect(job.result).toMatchObject({ outcome: 'posted' })
-    expect(s.posted[0]).toMatchObject({ CurrencyId: 7, SalesRepresentativeId: 3, Reference: 'SR-00412', Lines: [{ UnitPriceInclusive: 155 }] })
+    expect(s.posted[0]).toMatchObject({ CurrencyId: 7, SalesRepresentativeId: 3, Reference: 'SR_00412', Lines: [{ UnitPriceInclusive: 155 }] })
     expect('ExchangeRate' in (s.posted[0] as object)).toBe(false)
     expect(s.sageCalls).toContain('POST /Customer/Save')
   })

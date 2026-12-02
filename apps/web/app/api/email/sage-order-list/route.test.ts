@@ -16,7 +16,7 @@ function req(body: unknown, secret: string | null = 'secret') {
 }
 
 const order = {
-  reference: 'SR-00042',
+  reference: 'SR_00042',
   createdAt: '2026-11-23T12:03:00.000Z',
   createdAtLabel: '2026-11-23 14:03',
   customerName: 'Jane Doe',
@@ -95,7 +95,7 @@ describe('POST /api/email/sage-order-list', () => {
     expect(sent.subject).toBe('Orders for Sage: Mon 23 Nov 2026, 1 order')
     expect(sent.react).toBeTruthy()
     expect(sent.text).toContain('Type the SR number in the Sage invoice reference field')
-    expect(sent.text).toContain('SR-00042')
+    expect(sent.text).toContain('SR_00042')
     expect(sent.text).toContain('[RRP-01]')
     expect(sent.text).toContain('[no code, check]')
     expect(sent.text).toContain('This list holds customer details: keep it within the team.')
@@ -105,13 +105,13 @@ describe('POST /api/email/sage-order-list', () => {
     expect(csv.split('\r\n')[0]).toBe(
       'reference,date,customer_name,customer_email,company,item_code,item,variant,quantity,unit_amount,line_total,currency,discount,order_total,payment_method,payment_reference',
     )
-    expect(csv).toContain('SR-00042,2026-11-23 14:03,Jane Doe,jane@example.com,"Acme, ""Pty"" Ltd",RRP-01,Rapid Repatterning,Online,2,750.00,1500.00,ZAR,0.00,1599.50,PayFast,PF123')
+    expect(csv).toContain('SR_00042,2026-11-23 14:03,Jane Doe,jane@example.com,"Acme, ""Pty"" Ltd",RRP-01,Rapid Repatterning,Online,2,750.00,1500.00,ZAR,0.00,1599.50,PayFast,PF123')
     expect(csv).toContain(',,Mystery,,1,99.50,99.50,')
   })
 
   it('pluralises the subject', async () => {
     mockSend.mockResolvedValue('m')
-    await POST(req({ ...valid, orders: [order, { ...order, reference: 'SR-00043' }] }))
+    await POST(req({ ...valid, orders: [order, { ...order, reference: 'SR_00043' }] }))
     expect((mockSend.mock.calls[0]![0] as Sent).subject).toBe('Orders for Sage: Mon 23 Nov 2026, 2 orders')
   })
 
@@ -132,12 +132,12 @@ describe('POST /api/email/sage-order-list', () => {
       req({
         ...valid,
         orders: [],
-        refunds: [{ reference: 'SR-00007', refundedAt: '2026-11-23T09:00:00.000Z', refundedAtLabel: '2026-11-23 11:00', amount: 500, currency: 'ZAR', note: 'Customer request' }],
+        refunds: [{ reference: 'SR_00007', refundedAt: '2026-11-23T09:00:00.000Z', refundedAtLabel: '2026-11-23 11:00', amount: 500, currency: 'ZAR', note: 'Customer request' }],
       }),
     )
     const sent = mockSend.mock.calls[0]![0] as Sent
     expect(sent.text).toContain('REFUNDS')
-    expect(sent.text).toContain('SR-00007  2026-11-23 11:00  ZAR 500.00  Customer request')
+    expect(sent.text).toContain('SR_00007  2026-11-23 11:00  ZAR 500.00  Customer request')
   })
 
   it('accepts 2000 orders and refuses 2001', async () => {

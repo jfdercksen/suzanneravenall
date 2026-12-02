@@ -28,7 +28,16 @@ export type SageConfig = {
   cashCustomerIdUsd: number | null
   /** SAGE_SALES_REP_ID: optional, put on the invoice as SalesRepresentativeId. */
   salesRepId: number | null
+  /**
+   * SAGE_INVOICE_MESSAGE: the invoice's message text, where Carla's invoices carry the
+   * banking details (2 Dec 2026). A literal \n in the value is a line break. Unset =
+   * DEFAULT_INVOICE_MESSAGE.
+   */
+  invoiceMessage: string | null
 }
+
+export const DEFAULT_INVOICE_MESSAGE = "Thank you for your purchase."
+
 
 export const DEFAULT_SAGE_BASE_URL = "https://accounting.sageone.co.za/api/2.0.0"
 
@@ -39,6 +48,11 @@ function optionalId(env: Env, name: string): number | null {
   if (!raw) return null
   if (!/^\d+$/.test(raw) || Number(raw) <= 0) throw new SageConfigError(`${name} must be a positive whole number`)
   return Number(raw)
+}
+
+function invoiceMessage(raw: string | undefined): string | null {
+  const text = (raw ?? "").replace(/\\n/g, "\n").trim()
+  return text ? text : null
 }
 
 export function sageConfigFromEnv(env: Env = process.env): SageConfig {
@@ -60,6 +74,7 @@ export function sageConfigFromEnv(env: Env = process.env): SageConfig {
     currencyIdUsd: optionalId(env, "SAGE_CURRENCY_ID_USD"),
     cashCustomerIdUsd: optionalId(env, "SAGE_CASH_CUSTOMER_ID_USD"),
     salesRepId: optionalId(env, "SAGE_SALES_REP_ID"),
+    invoiceMessage: invoiceMessage(env.SAGE_INVOICE_MESSAGE),
   }
 }
 

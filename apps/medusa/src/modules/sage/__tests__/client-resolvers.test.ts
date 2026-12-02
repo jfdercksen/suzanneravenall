@@ -121,11 +121,11 @@ describe('find by $filter with paging fallback', () => {
     expect(f.calls).toHaveLength(1)
   })
 
-  it('finds a tax invoice by SR- reference (newest first when paging)', async () => {
-    const f = fake((c) => (c.params.has('$filter') ? new Response('x', { status: 400 }) : page([{ ID: 9, DocumentNumber: 'INV0009', Reference: 'sr-00012' }], 1)))
-    expect((await f.client.findTaxInvoiceByReference('SR-00012'))?.DocumentNumber).toBe('INV0009')
+  it('finds a tax invoice by SR_ reference (newest first when paging)', async () => {
+    const f = fake((c) => (c.params.has('$filter') ? new Response('x', { status: 400 }) : page([{ ID: 9, DocumentNumber: 'INV0009', Reference: 'sr_00012' }], 1)))
+    expect((await f.client.findTaxInvoiceByReference('SR_00012'))?.DocumentNumber).toBe('INV0009')
     expect(f.calls[1].params.get('$orderby')).toBe('ID desc')
-    expect(f.calls[0].params.get('$filter')).toBe("Reference eq 'SR-00012'")
+    expect(f.calls[0].params.get('$filter')).toBe("Reference eq 'SR_00012'")
   })
 
   it('finds an item by code', async () => {

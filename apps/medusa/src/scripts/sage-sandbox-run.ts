@@ -2,7 +2,7 @@
  * sage-sandbox-run.ts: runs the Sage link against Sage's PRACTICE (trial)
  * company, from this PC, with sandbox basic auth (Sage plan step d). It never
  * touches the shop, its database or a real order: orders are synthetic and use
- * SR- references from 90001 up, far above the shop's own numbers.
+ * SR_ references from 90001 up, far above the shop's own numbers.
  *
  * Credentials: Johan puts them himself in apps/medusa/.env.sage.local
  * (gitignored by the .env.*.local rule): SAGE_EMAIL, SAGE_PASSWORD,
@@ -38,6 +38,7 @@ import { SageHold } from "../modules/sage/errors"
 import { buildSageInvoice, invoiceTotalCents, type SageOrderSnapshot } from "../modules/sage/invoice"
 import { ItemResolver, resolveCustomerId } from "../modules/sage/resolvers"
 import { MemoryCustomerMapStore } from "../modules/sage/store"
+import { srInvoiceReference } from "@suzanne/integrations"
 
 const ENV_FILE = join(__dirname, "..", "..", ".env.sage.local")
 const FIXTURES = join(__dirname, "..", "modules", "sage", "__fixtures__", "recorded")
@@ -146,7 +147,7 @@ async function discover(config: SageConfig, auth: BasicAuth): Promise<void> {
   // ignoring the filter shows up as the same rows as the unfiltered page.
   for (const [name, path, filter] of [
     ["filter-customer-email", "/Customer/Get", "Email eq 'no-such-address@example.invalid'"],
-    ["filter-invoice-reference", "/TaxInvoice/Get", "Reference eq 'SR-00000'"],
+    ["filter-invoice-reference", "/TaxInvoice/Get", "Reference eq 'SR_00000'"],
     ["filter-item-code", "/Item/Get", "Code eq 'NO-SUCH-CODE'"],
   ] as const) {
     const r = await rawGet(config, auth, path, { $filter: filter, $top: "5" })
@@ -189,7 +190,7 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
       const currency = o.currencyCode === "USD" ? "USD" : "ZAR"
       // Unset SAGE_CURRENCY_ID_USD: the scenario reports held, no Sage call (throws SageConfigError, a SageHold).
       const currencyId = currency === "USD" ? requireUsdCurrencyId(cfg) : null
-      const reference = `SR-${String(o.displayId).padStart(5, "0")}`
+      const reference = srInvoiceReference(o.displayId ?? 0)
       const existing = await client.findTaxInvoiceByReference(reference)
       if (existing) {
         log(`${label}: already-in-sage (${reference} is invoice ${existing.ID}); nothing posted`)
@@ -200,7 +201,7 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
         extra: { contactName: o.customerName, phone: o.phone, address: o.address },
       })
       const itemIds = await items.resolve(o.items.map((i) => i.sageItemCode).filter((c): c is string => !!c))
-      const { body, warnings } = buildSageInvoice({ order: o, customerId, taxTypeId: cfg.taxTypeId, incomeAccountId: cfg.incomeAccountId, currencyId, salesRepId: cfg.salesRepId, itemIds })
+      const { body, warnings } = buildSageInvoice({ order: o, customerId, taxTypeId: cfg.taxTypeId, incomeAccountId: cfg.incomeAccountId, currencyId, salesRepId: cfg.salesRepId, message: cfg.invoiceMessage, itemIds })
       const saved = await client.saveTaxInvoice(body)
       save(`posted-${label}`, { request: body, response: saved })
       log(`${label}: POSTED invoice ${saved.ID} ${saved.DocumentNumber ?? ""} ref ${reference}, customer ${customerId}, total ${currency === "USD" ? "$" : "R"}${(invoiceTotalCents(body) / 100).toFixed(2)}${warnings.length ? `, warnings: ${warnings.join("; ")}` : ""}`)

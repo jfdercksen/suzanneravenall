@@ -18,9 +18,9 @@ const order = (over: Partial<SageOrderSnapshot> = {}): SageOrderSnapshot => ({
 const base = { customerId: 40, taxTypeId: 4, incomeAccountId: 300 }
 
 describe('buildSageInvoice', () => {
-  it('builds an item line in rand, inclusive, with the SR- reference', () => {
+  it('builds an item line in rand, inclusive, with the SR_ reference', () => {
     const { body, warnings } = buildSageInvoice({ ...base, order: order(), itemIds: { 'RC-1': 31 } })
-    expect(body).toMatchObject({ CustomerId: 40, Inclusive: true, Reference: 'SR-00412', Date: '2026-11-26', DueDate: '2026-11-26' })
+    expect(body).toMatchObject({ CustomerId: 40, Inclusive: true, Reference: 'SR_00412', Date: '2026-11-26', DueDate: '2026-11-26' })
     expect(body.Lines).toEqual([
       {
         SelectionId: 31, LineType: LINE_TYPE_ITEM, TaxTypeId: 4, Description: 'Rapid Course - Self paced',
@@ -36,9 +36,9 @@ describe('buildSageInvoice', () => {
     expect(warnings[0]).toMatch(/no sage_item_code/)
   })
 
-  it('falls back with a warning when Sage does not know the code', () => {
+  it('falls back with a warning when Sage does not know the code, keeping the SKU in the description', () => {
     const { body, warnings } = buildSageInvoice({ ...base, order: order(), itemIds: { 'RC-1': null } })
-    expect(body.Lines[0]).toMatchObject({ SelectionId: 300, LineType: LINE_TYPE_ACCOUNT })
+    expect(body.Lines[0]).toMatchObject({ SelectionId: 300, LineType: LINE_TYPE_ACCOUNT, Description: 'RC-1 - Rapid Course - Self paced' })
     expect(warnings[0]).toMatch(/"RC-1" is not known in Sage/)
   })
 
@@ -82,8 +82,14 @@ describe('buildSageInvoice', () => {
     const { body } = buildSageInvoice({ ...base, order: o, itemIds: {} })
     expect(body.Lines).toHaveLength(1)
     expect(body.Lines[0]).toMatchObject({ Quantity: 1, UnitPriceInclusive: 2599.98 })
-    expect(body.Lines[0].Description).toContain('(2 x 1299.99)')
+    expect(body.Lines[0].Description).toBe('Rapid Course - Self paced (2 x 1299.99)')
     expect(invoiceTotalCents(body)).toBe(259998)
+  })
+
+  it('sends the configured message (the banking details), else the thank-you line', () => {
+    expect(buildSageInvoice({ ...base, order: order(), itemIds: { 'RC-1': 31 } }).body.Message).toBe('Thank you for your purchase.')
+    expect(buildSageInvoice({ ...base, message: '  ', order: order(), itemIds: { 'RC-1': 31 } }).body.Message).toBe('Thank you for your purchase.')
+    expect(buildSageInvoice({ ...base, message: 'Bank: X\nAcc: 1', order: order(), itemIds: { 'RC-1': 31 } }).body.Message).toBe('Bank: X\nAcc: 1')
   })
 
   it('dates the invoice in SAST: 23:30 UTC is already tomorrow in Johannesburg', () => {

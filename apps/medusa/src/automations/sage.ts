@@ -4,13 +4,13 @@
  *
  * Order of work (code mode):
  *   1. free order -> skipped; not ZAR -> held (no Sage call); settings missing -> held
- *   2. the invoice already in Sage (reference SR-<order>) -> write its ids, stop
+ *   2. the invoice already in Sage (reference SR_<order>) -> write its ids, stop
  *   3. customer (our map, then Sage, then create), item ids, build, post
  *   4. write sage_invoice_id, sage_document_number, sage_synced_at to the order metadata
  *
  * "Held" = one staff alert and the job completes with outcome "held": a retry
  * cannot fix a missing setting or a USD order, so no retries are burned. After
- * the cause is fixed Carla invoices by hand (reference SR-<order>) or the job
+ * the cause is fixed Carla invoices by hand (reference SR_<order>) or the job
  * is replayed by deleting its automation_job row. Failures that can pass
  * (Sage 5xx, network) throw and use the queue's retries and dead-job alert.
  * Refunds are not handled here (see modules/sage/invoice.ts).
@@ -130,6 +130,7 @@ export function sageInvoiceHandler(deps: SageDeps): AutomationHandler {
             incomeAccountId: config.incomeAccountId,
             currencyId,
             salesRepId: config.salesRepId,
+            message: config.invoiceMessage,
             itemIds: Object.fromEntries(codes.map((c) => [c, undefined])),
           })
           deps.logger.info(
@@ -171,7 +172,7 @@ export function sageInvoiceHandler(deps: SageDeps): AutomationHandler {
 
         const codes = order.items.map((i) => i.sageItemCode).filter((c): c is string => !!c)
         const itemIds = codes.length > 0 ? await deps.items().resolve(codes) : {}
-        const { body, warnings } = buildSageInvoice({ order, customerId, taxTypeId, incomeAccountId: config.incomeAccountId, currencyId, salesRepId: config.salesRepId, itemIds })
+        const { body, warnings } = buildSageInvoice({ order, customerId, taxTypeId, incomeAccountId: config.incomeAccountId, currencyId, salesRepId: config.salesRepId, message: config.invoiceMessage, itemIds })
         for (const w of warnings) deps.logger.warn(`[sage] order ${label(order)}: ${w}`)
 
         // The lease is 10 minutes; slow paging may have used most of it. Past the
@@ -202,7 +203,7 @@ export function sageInvoiceHandler(deps: SageDeps): AutomationHandler {
             ? `The Sage invoice for order ${jobLabel(job)} gave up after ${job.attempts} attempt(s).`
             : `The Sage invoice for order ${jobLabel(job)} has failed ${job.attempts} times; the queue keeps retrying.`,
           `Error: ${error}`,
-          final ? "Please invoice the order by hand in Sage, with the SR- reference from the customer's invoice." : "No action needed yet.",
+          final ? "Please invoice the order by hand in Sage, with the SR_ reference from the customer's invoice." : "No action needed yet.",
         ],
       }
     },

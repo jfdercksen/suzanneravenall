@@ -36,6 +36,14 @@ describe('USD settings', () => {
   })
 })
 
+describe('invoice message setting', () => {
+  it('reads SAGE_INVOICE_MESSAGE with a literal backslash-n as a line break; unset or blank is null', () => {
+    expect(sageConfigFromEnv({}).invoiceMessage).toBeNull()
+    expect(sageConfigFromEnv({ SAGE_INVOICE_MESSAGE: '   ' }).invoiceMessage).toBeNull()
+    expect(sageConfigFromEnv({ SAGE_INVOICE_MESSAGE: 'Bank: FNB\\nAcc: 123 ' }).invoiceMessage).toBe('Bank: FNB\nAcc: 123')
+  })
+})
+
 describe('dollar invoice body', () => {
   const order = (over: Partial<SageOrderSnapshot> = {}): SageOrderSnapshot => ({
     id: 'o', displayId: 512, currencyCode: 'USD', total: 155, createdAt: '2026-11-02T08:00:00Z', email: 'a@b.co', customerName: 'Ann',
@@ -46,7 +54,7 @@ describe('dollar invoice body', () => {
 
   it('carries the currency id, the sales rep, a dollar price and no exchange rate by default', () => {
     const { body } = buildSageInvoice({ ...base, order: order(), currencyId: USD_ID, salesRepId: 3 })
-    expect(body).toMatchObject({ CurrencyId: USD_ID, SalesRepresentativeId: 3, Reference: 'SR-00512', Inclusive: true, Date: '2026-11-02', DueDate: '2026-11-02' })
+    expect(body).toMatchObject({ CurrencyId: USD_ID, SalesRepresentativeId: 3, Reference: 'SR_00512', Inclusive: true, Date: '2026-11-02', DueDate: '2026-11-02' })
     expect(body.Lines[0]).toMatchObject({ UnitPriceInclusive: 155, Quantity: 1, DiscountPercentage: 0, TaxTypeId: 4 })
     expect('ExchangeRate' in body).toBe(false)
     expect(invoiceTotalCents(body)).toBe(15500)

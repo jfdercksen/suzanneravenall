@@ -25,6 +25,7 @@
 
 import { orderBusiness, orderBuyer, srInvoiceReference, toOrderSnapshot } from "@suzanne/integrations"
 import { toAmount } from "../payment-payfast/cancel-plan"
+import { DEFAULT_INVOICE_MESSAGE } from "./config"
 import { SageConfigError } from "./errors"
 import { LINE_TYPE_ACCOUNT, LINE_TYPE_ITEM, type SageInvoiceBody, type SageInvoiceLine } from "./types"
 
@@ -165,6 +166,8 @@ export type BuildInput = {
   currencyId?: number | null
   /** SAGE_SALES_REP_ID, optional. */
   salesRepId?: number | null
+  /** SAGE_INVOICE_MESSAGE (the banking details); null or missing = DEFAULT_INVOICE_MESSAGE. */
+  message?: string | null
   /** Sage item id per code: a number = known, null = Sage has no such code, missing = not looked up. */
   itemIds: Record<string, number | null | undefined>
 }
@@ -194,8 +197,8 @@ export function buildSageInvoice(input: BuildInput): { body: SageInvoiceBody; wa
   const lines: SageInvoiceLine[] = order.items.map((item, i) => {
     const unit = cents(item.unitPrice) / 100
     linesCents += cents(item.unitPrice) * item.quantity
-    const description = describe(item)
     const code = item.sageItemCode
+    const description = describe(item)
     const sageId = code ? input.itemIds[code] : undefined
     if (code && typeof sageId === "number") {
       return {
@@ -213,11 +216,14 @@ export function buildSageInvoice(input: BuildInput): { body: SageInvoiceBody; wa
         ? `line ${i + 1} (${description}): item code "${code}" is not known in Sage, posted to the income account`
         : `line ${i + 1} (${description}): the variant has no sage_item_code, posted to the income account`,
     )
+    // Carla tracks sales by SKU (2 Dec 2026). An item line prints it ("S0126 - ..."); a code
+    // Sage does not know goes on the account line in the same form, so the SKU still shows.
+    const accountText = code ? `${code} - ${description}`.slice(0, 200) : description
     // Sage refuses an account line with a quantity other than 1 (sandbox, 30 Nov 2026:
     // "Account Lines can only have a Quantity of 1"), so several of one product go on
     // one line at the line total, with the count in the description.
-    if (item.quantity === 1) return accountLine(description, 1, unit)
-    return accountLine(`${description} (${item.quantity} x ${unit.toFixed(2)})`, 1, (cents(item.unitPrice) * item.quantity) / 100)
+    if (item.quantity === 1) return accountLine(accountText, 1, unit)
+    return accountLine(`${accountText} (${item.quantity} x ${unit.toFixed(2)})`, 1, (cents(item.unitPrice) * item.quantity) / 100)
   })
 
   // A voucher (negative) or a fee (positive) is the gap between the lines and what the buyer paid.
@@ -235,7 +241,7 @@ export function buildSageInvoice(input: BuildInput): { body: SageInvoiceBody; wa
       DueDate: date, // paid at checkout
       Inclusive: true,
       Reference: srInvoiceReference(order.displayId),
-      Message: "Thank you for your purchase.",
+      Message: input.message?.trim() || DEFAULT_INVOICE_MESSAGE,
       Lines: lines,
       ...(input.currencyId ? { CurrencyId: input.currencyId } : {}),
       // Sent only when the order carries a rate; whether Sage SA needs one is a sandbox check.

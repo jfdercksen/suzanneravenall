@@ -173,7 +173,7 @@ describe("the list", () => {
     expect(p.cc).toEqual(["boss@example.com"])
     expect(p.windowLabel).toBe("Mon 23 Nov 2026")
     const row = p.orders[0]!
-    expect(row.reference).toBe("SR-00042")
+    expect(row.reference).toBe("SR_00042")
     expect(row.createdAtLabel).toBe("2026-11-23 14:03")
     expect(row.customerName).toBe("Jane Doe")
     expect(row.customerEmail).toBe("buyer@example.com")
@@ -251,12 +251,12 @@ describe("the list", () => {
     })
     expect(await runSageOrderList(h.deps)).toEqual({ status: "sent", orders: 1, refunds: 0 })
     expect(h.sent[0]!.excluded).toEqual({ canceled: 1, qaVoucher: 1, draft: 1 })
-    expect(h.sent[0]!.orders.map((o) => o.reference)).toEqual(["SR-00042"])
+    expect(h.sent[0]!.orders.map((o) => o.reference)).toEqual(["SR_00042"])
   })
 
   it("a refund of an older order appears", async () => {
     const refund: SageRefundRow = {
-      reference: "SR-00007",
+      reference: "SR_00007",
       refundedAt: "2026-11-23T09:00:00.000Z",
       refundedAtLabel: "2026-11-23 11:00",
       amount: 500,
@@ -380,7 +380,7 @@ describe("findRefunds", () => {
     const rows = await findRefunds({ raw }, w)
     expect(raw.mock.calls[0]![1]).toEqual([w.start, w.end])
     expect(rows).toEqual([
-      { reference: "SR-00007", refundedAt: "2026-11-23T08:00:00.000Z", refundedAtLabel: "2026-11-23 10:00", amount: 250, currency: "USD", note: "damaged" },
+      { reference: "SR_00007", refundedAt: "2026-11-23T08:00:00.000Z", refundedAtLabel: "2026-11-23 10:00", amount: 250, currency: "USD", note: "damaged" },
     ])
   })
 })

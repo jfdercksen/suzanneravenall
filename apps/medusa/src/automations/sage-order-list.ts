@@ -3,7 +3,7 @@
  *
  * Until the automatic Sage link exists, Carla types each invoice in Sage by
  * hand. Each working day at 07:00 SAST she gets a mail listing the previous
- * working day's orders (Monday: Friday to Sunday), each with its SR- reference
+ * working day's orders (Monday: Friday to Sunday), each with its SR_ reference
  * (srInvoiceReference) to enter in the Sage invoice reference field, so the
  * automatic link later recognises the order and skips it.
  *
