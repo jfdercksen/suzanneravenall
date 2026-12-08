@@ -31,9 +31,12 @@ export interface RegisterRow {
   formVersion: string
   termsAccepted: '' | 'Yes'
   termsVersion: string
-  /** The required consent to process answers (quiz) or the intake acknowledgement. */
+  /** The required consent to process answers (diagnostics). */
   processingConsent: '' | 'Yes'
   processingConsentVersion: string
+  /** The intake form's tick: a disclaimer ("not a substitute for medical treatment"), not a consent. */
+  disclaimerAcknowledged: '' | 'Yes'
+  disclaimerVersion: string
   /** Yes / No, or '' where the event has no marketing choice. */
   marketingOptIn: '' | 'Yes' | 'No'
   channels: string
@@ -51,6 +54,8 @@ const BLANK: Omit<RegisterRow, 'at' | 'client' | 'email' | 'event' | 'source' | 
   termsVersion: '',
   processingConsent: '',
   processingConsentVersion: '',
+  disclaimerAcknowledged: '',
+  disclaimerVersion: '',
   marketingOptIn: '',
   channels: '',
   receivedVia: '',
@@ -226,7 +231,11 @@ export interface IntakeSource {
   marketing_form_version?: string | null
 }
 
-/** A completed intake form: its acknowledgement tick and the marketing choice. */
+/**
+ * A completed intake form: its disclaimer tick and the marketing choice. The
+ * tick is not a consent to process health information, so it has its own
+ * columns and never fills "Consent to process" (RI-F-POPIA-09 review, 8 Dec).
+ */
 export function intakeRows(row: IntakeSource): RegisterRow[] {
   const at = validTime(row.completed_at)
   if (!at) return []
@@ -241,8 +250,8 @@ export function intakeRows(row: IntakeSource): RegisterRow[] {
       event: 'Consent recorded',
       source: `Intake form: ${service}${row.order_display_id ? `, order #${row.order_display_id}` : ''}`,
       formVersion: clean(row.marketing_form_version),
-      processingConsent: row.acknowledged === true || row.acknowledged === 'true' ? 'Yes' : '',
-      processingConsentVersion: clean(row.form_version),
+      disclaimerAcknowledged: row.acknowledged === true || row.acknowledged === 'true' ? 'Yes' : '',
+      disclaimerVersion: clean(row.form_version),
       ...marketingCells(row.marketing_opt_in, row.marketing_channels, row.marketing_choice_at),
       reference: `intake_submissions/${row.id}`,
     },
@@ -396,6 +405,8 @@ export const REGISTER_COLUMNS: ReadonlyArray<{ header: string; cell: (r: Registe
   { header: 'Terms version', cell: (r) => r.termsVersion },
   { header: 'Consent to process', cell: (r) => r.processingConsent },
   { header: 'Consent wording version', cell: (r) => r.processingConsentVersion },
+  { header: 'Intake disclaimer acknowledged', cell: (r) => r.disclaimerAcknowledged },
+  { header: 'Intake form version', cell: (r) => r.disclaimerVersion },
   { header: 'Marketing opt-in', cell: (r) => r.marketingOptIn },
   { header: 'Channels', cell: (r) => r.channels },
   { header: 'Received via', cell: (r) => r.receivedVia },

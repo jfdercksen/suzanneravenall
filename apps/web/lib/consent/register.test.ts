@@ -89,9 +89,9 @@ describe('form, diagnostic, intake and sign-up rows', () => {
     expect(JSON.stringify(row)).not.toContain('answers')
   })
 
-  it('records an intake form with its acknowledgement and form version', () => {
+  it('records an intake form tick as a disclaimer, never as consent to process', () => {
     const [row] = intakeRows({ id: 'i1', customer_email: 'x@y.co', service_name: 'Private session', order_display_id: 7, form_version: 'intake-v3', completed_at: '2026-12-03T08:00:00Z', acknowledged: true })
-    expect(row).toMatchObject({ source: 'Intake form: Private session, order #7', processingConsent: 'Yes', processingConsentVersion: 'intake-v3', marketingOptIn: '' })
+    expect(row).toMatchObject({ source: 'Intake form: Private session, order #7', processingConsent: '', processingConsentVersion: '', disclaimerAcknowledged: 'Yes', disclaimerVersion: 'intake-v3', marketingOptIn: '' })
     expect(intakeRows({ id: 'i2', customer_email: 'x@y.co', completed_at: null })).toEqual([])
   })
 
@@ -168,6 +168,6 @@ describe('the spreadsheet', () => {
     const lines = csv.slice(1).split('\r\n')
     expect(lines).toHaveLength(3) // header, one row, trailing empty
     expect(lines[0]?.split(',')).toHaveLength(REGISTER_COLUMNS.length)
-    expect(lines[1]).toBe('2026-12-01 10:00,ann@x.co,ann@x.co,Consent recorded,"Checkout, order #5",,Yes,terms-2026-11-25,,,,,,,,o1')
+    expect(lines[1]).toBe('2026-12-01 10:00,ann@x.co,ann@x.co,Consent recorded,"Checkout, order #5",,Yes,terms-2026-11-25,,,,,,,,,,o1')
   })
 })
