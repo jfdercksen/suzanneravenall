@@ -23,8 +23,6 @@
 -- UP
 -- ---------------------------------------------------------------------------
 
-CREATE EXTENSION IF NOT EXISTS moddatetime SCHEMA extensions;
-
 CREATE TABLE IF NOT EXISTS public.consent_withdrawals (
   id                 UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   email              TEXT NOT NULL CHECK (email = lower(email) AND email <> ''),
@@ -59,7 +57,7 @@ REVOKE ALL ON public.consent_withdrawals FROM anon, authenticated;
 DROP TRIGGER IF EXISTS consent_withdrawals_updated_at ON public.consent_withdrawals;
 CREATE TRIGGER consent_withdrawals_updated_at
   BEFORE UPDATE ON public.consent_withdrawals
-  FOR EACH ROW EXECUTE FUNCTION extensions.moddatetime (updated_at);
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
 -- Only the actioned fields may change, only from empty to set; no deletes.
 CREATE OR REPLACE FUNCTION public.consent_withdrawals_guard()
