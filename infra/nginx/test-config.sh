@@ -18,7 +18,7 @@ check() { # name, expected, actual
 }
 
 # Self-signed certificates where the confs expect Let's Encrypt ones.
-for name in suzanneravenall.com cal.suzanneravenall.com; do
+for name in suzanneravenall.com cal.suzanneravenall.com review.suzanneravenall.com; do
   mkdir -p "$WORK/letsencrypt/live/$name"
   openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj "/CN=$name" \
     -keyout "$WORK/letsencrypt/live/$name/privkey.pem" \
@@ -97,6 +97,17 @@ check "cal: HSTS without includeSubDomains" "max-age=31536000" \
   "$(echo "$calh" | grep -i '^strict-transport-security:' | cut -d' ' -f2-)"
 check "cal: http to https" "301 https://cal.suzanneravenall.com/x" \
   "$(code -H 'Host: cal.suzanneravenall.com' http://127.0.0.1:18080/x) $(location -H 'Host: cal.suzanneravenall.com' http://127.0.0.1:18080/x)"
+docker rm -f nginx-conf-test >/dev/null
+
+# 4. The review box plus the Sage OAuth test address (30 Nov 2026): only the callback
+# path is proxied (502 here, no upstream), everything else 404.
+run_set review-sage ip-testing.conf review-sage.conf.disabled
+V="--resolve review.suzanneravenall.com:18443:127.0.0.1 -k"
+# shellcheck disable=SC2086
+check "review-sage: callback path is proxied" "502" "$(code $V 'https://review.suzanneravenall.com:18443/api/sage/oauth/callback?code=x&state=y')"
+# shellcheck disable=SC2086
+check "review-sage: any other path is 404" "404" "$(code $V https://review.suzanneravenall.com:18443/shop)"
+check "review-sage: ACME challenge on port 80 via the default server" "token-ok"   "$(curl -s -H 'Host: review.suzanneravenall.com' http://127.0.0.1:18080/.well-known/acme-challenge/probe)"
 docker rm -f nginx-conf-test >/dev/null
 
 if [ "$fail" -ne 0 ]; then echo "nginx conf check: FAILED"; exit 1; fi

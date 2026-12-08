@@ -1,0 +1,49 @@
+# review-sage.conf: https://review.suzanneravenall.com on the review box, for ONE
+# purpose: Sage's OAuth callback before the switch (30 Nov 2026). Sage refuses local
+# callback URLs, so the sign-in can only be proven on a public https address.
+#
+# Serves only /api/sage/oauth/callback (to Next) and the ACME challenge. Every other
+# path answers 404 and carries noindex, so this is not a second public copy of the site.
+#
+# Enable (Johan, VPS, after `review.suzanneravenall.com A 169.239.180.49` answers):
+#   sudo certbot certonly --webroot -w /var/www/certbot -d review.suzanneravenall.com \
+#     --email johan@aiautomations.co.za --agree-tos --no-eff-email --non-interactive
+#   mv nginx/conf.d/review-sage.conf.disabled nginx/conf.d/review-sage.conf
+#   docker compose exec nginx nginx -t && docker compose restart nginx
+# Before the certificate exists this file must stay .disabled: nginx refuses to start
+# with a missing certificate, which would take the whole review box down.
+# Port 80 for this name is answered by ip-testing.conf (default_server), whose
+# /.well-known/acme-challenge/ location serves the webroot, so certbot works as is.
+#
+# Remove after the switch, once the Sage OAuth client carries the production callback.
+
+server {
+    listen 443 ssl;
+    server_name review.suzanneravenall.com;
+
+    ssl_certificate     /etc/letsencrypt/live/review.suzanneravenall.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/review.suzanneravenall.com/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+
+    # Docker embedded DNS, for the variable-based proxy_pass below
+    resolver 127.0.0.11 valid=30s;
+
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    location = /api/sage/oauth/callback {
+        set $upstream_web http://web:3000;
+        proxy_pass $upstream_web;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        return 404;
+    }
+}

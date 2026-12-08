@@ -63,7 +63,7 @@ describe('InvoiceDocument - VAT off (default: not VAT registered)', () => {
 
   it('renders a plain INVOICE, not a TAX INVOICE', () => {
     const { title, text } = renderText(order)
-    expect(title).toBe('Invoice SR-00042')
+    expect(title).toBe('Invoice SR_00042')
     expect(text).toContain('INVOICE')
     expect(text).not.toContain('TAX INVOICE')
   })
@@ -106,7 +106,7 @@ describe('InvoiceDocument - VAT on (COMPANY_VAT_NUMBER set)', () => {
 
   it('renders the full SA tax-invoice layout', () => {
     const { title, text } = renderText({ ...order, subtotal: 217391, tax_total: 32609 })
-    expect(title).toBe('Tax Invoice SR-00042')
+    expect(title).toBe('Tax Invoice SR_00042')
     expect(text).toContain('TAX INVOICE')
     expect(text).toContain('VAT Reg: 4123456789')
     expect(text).toContain('VAT 15%')

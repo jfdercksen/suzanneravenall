@@ -1,0 +1,24 @@
+{
+  "status": 201,
+  "body": {
+    "Description": "Sandbox test item (Rapid Repatterning Session)",
+    "Code": "S0126",
+    "Active": true,
+    "PriceInclusive": 2490,
+    "PriceExclusive": 0,
+    "Physical": false,
+    "LastCost": 0,
+    "AverageCost": 0,
+    "QuantityOnHand": 0,
+    "HasActivity": false,
+    "Modified": "2026-11-30T15:04:22.163",
+    "Created": "2026-11-30T15:04:22.133",
+    "ItemReportingGroupPurchasesName": "Purchases",
+    "ItemReportingGroupSalesName": "Sales",
+    "PrescribedGoods": false,
+    "QuantityReserved": 0,
+    "HasSpecialCountryTaxActivity": false,
+    "ID": 473572,
+    "AdditionalItemPrices": []
+  }
+}

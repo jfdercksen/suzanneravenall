@@ -1,0 +1,669 @@
+{
+  "status": 200,
+  "body": {
+    "TotalResults": 33,
+    "ReturnedResults": 33,
+    "Results": [
+      {
+        "Name": "Bad Debts Recovered",
+        "Category": {
+          "Comment": "Income received such as interest and discount received.",
+          "Order": 3,
+          "Description": "Other Income",
+          "ID": 3
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678660
+      },
+      {
+        "Name": "Interest Received",
+        "Category": {
+          "Comment": "Income received such as interest and discount received.",
+          "Order": 3,
+          "Description": "Other Income",
+          "ID": 3
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158055,
+        "ID": 678661
+      },
+      {
+        "Name": "Accounting Fees",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678662
+      },
+      {
+        "Name": "Advertising",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678663
+      },
+      {
+        "Name": "Bank Charges",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678664
+      },
+      {
+        "Name": "Computer Expenses",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678665
+      },
+      {
+        "Name": "Depreciation",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678666
+      },
+      {
+        "Name": "Electricity & Water",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678667
+      },
+      {
+        "Name": "General Expenses",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678668
+      },
+      {
+        "Name": "Insurance",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678669
+      },
+      {
+        "Name": "Interest Paid",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158055,
+        "ID": 678670
+      },
+      {
+        "Name": "Motor Vehicle Expenses",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678671
+      },
+      {
+        "Name": "Printing & Stationery",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678672
+      },
+      {
+        "Name": "Rent Paid",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678673
+      },
+      {
+        "Name": "Repairs & Maintenance",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678674
+      },
+      {
+        "Name": "Salaries & Wages",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678675
+      },
+      {
+        "Name": "Telephone & Internet",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678676
+      },
+      {
+        "Name": "Travel & Accommodation",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678677
+      },
+      {
+        "Name": "Fixed Assets - Motor Vehicles",
+        "Category": {
+          "Comment": "Items of value lasting for an extended period of time such as property.",
+          "Order": 6,
+          "Description": "Non-Current Assets",
+          "ID": 5
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158055,
+        "ID": 678678
+      },
+      {
+        "Name": "Fixed Assets - Equipment",
+        "Category": {
+          "Comment": "Items of value lasting for an extended period of time such as property.",
+          "Order": 6,
+          "Description": "Non-Current Assets",
+          "ID": 5
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678679
+      },
+      {
+        "Name": "Fixed Assets - Furniture & Fittings",
+        "Category": {
+          "Comment": "Items of value lasting for an extended period of time such as property.",
+          "Order": 6,
+          "Description": "Non-Current Assets",
+          "ID": 5
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678680
+      },
+      {
+        "Name": "Staff Loans",
+        "Category": {
+          "Comment": "Assets expected to be sold or used in under a year such as cash.",
+          "Order": 7,
+          "Description": "Current Assets",
+          "ID": 6
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678681
+      },
+      {
+        "Name": "Bank Loans",
+        "Category": {
+          "Comment": "Liabilities to be settled in the future. Loans, mortgages and so on.",
+          "Order": 8,
+          "Description": "Non-Current Liabilities",
+          "ID": 7
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678682
+      },
+      {
+        "Name": "Income Tax Payable",
+        "Category": {
+          "Comment": "Liabilities expected to be settled within a year such as tax owed.",
+          "Order": 9,
+          "Description": "Current Liabilities",
+          "ID": 8
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678683
+      },
+      {
+        "Name": "Owners Contribution",
+        "Category": {
+          "Comment": "Owner's interest in the company.",
+          "Order": 10,
+          "Description": "Owners Equity",
+          "ID": 9
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678684
+      },
+      {
+        "Name": "Income Tax",
+        "Category": {
+          "Comment": "Taxes levied on the net income of the company.",
+          "Order": 5,
+          "Description": "Income Tax",
+          "ID": 10
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678685
+      },
+      {
+        "Name": "Other Sales",
+        "Category": {
+          "Comment": "Non-item based sales.",
+          "Order": 1,
+          "Description": "Sales",
+          "ID": 1
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678686
+      },
+      {
+        "Name": "Entertainment",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158055,
+        "ID": 678687
+      },
+      {
+        "Name": "Staff Welfare",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158055,
+        "ID": 678688
+      },
+      {
+        "Name": "Security",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 158051,
+        "ID": 678689
+      },
+      {
+        "Name": "Members Loan",
+        "Category": {
+          "Comment": "Assets expected to be sold or used in under a year such as cash.",
+          "Order": 7,
+          "Description": "Current Assets",
+          "ID": 6
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": false,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678690
+      },
+      {
+        "Name": "Unallocated Income",
+        "Category": {
+          "Comment": "Income received such as interest and discount received.",
+          "Order": 3,
+          "Description": "Other Income",
+          "ID": 3
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": true,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678691
+      },
+      {
+        "Name": "Unallocated Expense",
+        "Category": {
+          "Comment": "Cost incurred. Advertising, rent, stationery, and so on.",
+          "Order": 4,
+          "Description": "Expenses",
+          "ID": 4
+        },
+        "Active": true,
+        "Balance": 0,
+        "Description": "",
+        "UnallocatedAccount": true,
+        "IsTaxLocked": false,
+        "Modified": "2026-11-26T15:01:24.763",
+        "Created": "2026-11-26T15:01:24.763",
+        "AccountType": 1,
+        "HasActivity": false,
+        "DefaultTaxTypeId": 0,
+        "ID": 678692
+      }
+    ]
+  }
+}

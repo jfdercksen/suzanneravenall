@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "body": {
+    "TotalResults": 1,
+    "ReturnedResults": 1,
+    "Results": [
+      {
+        "ID": 166,
+        "Code": "ZAR",
+        "Description": "South African Rand",
+        "Symbol": "R"
+      }
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import {
   companyRegistrationNumber,
   companyVatNumber,
 } from '../../lib/email/company'
+import { srInvoiceReference } from '@suzanne/integrations'
 import type { OrderBusiness } from '../../lib/checkout/business'
 
 export interface InvoiceLineItem {
@@ -286,7 +287,7 @@ export default function InvoiceDocument({ order }: Props) {
   const vatRegistered = vatNumber !== null
 
   const invoiceNumber = order.sage_invoice_number
-    ?? `SR-${String(order.display_id).padStart(5, '0')}`
+    ?? srInvoiceReference(order.display_id)
 
   const invoiceDate = dateFormat(order.created_at)
 
