@@ -27,6 +27,9 @@
  *   order (posts a dollar invoice when SAGE_CURRENCY_ID_USD is set, else held,
  *   no call); tax type unset (refused, no call); the first person buying in USD
  *   (gets a second, dollar customer).
+ *
+ *   SAGE_SCENARIO=usd runs only the dollar scenarios (5, 6, 7); SAGE_SCENARIO=carla-review
+ *   posts only Carla's review invoice (needs SAGE_TEST_ITEM).
  */
 
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs"
@@ -232,6 +235,22 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
   }
 
   const code = (i: number) => codes[i] ?? null
+
+  // The dollar scenarios (5, 6, 7). Run alone with SAGE_SCENARIO=usd (8 Dec 2026): the rand
+  // invoices of 30 Nov carry the old SR- reference, so a full re-run would post them again.
+  const dollarSet = async () => {
+    // A fresh buyer in dollars: posts a dollar invoice when SAGE_CURRENCY_ID_USD is set, else reports held.
+    await post("5-usd-order-posts-dollar-invoice", order(5, { currencyCode: "USD", total: 230, email: "sandbox.usd@aiautomations.co.za", customerName: "Sandbox Dollar", items: [{ ...order(5).items[0], unitPrice: 230, sageItemCode: code(0) }] }))
+    await post("6-tax-type-unset", order(6), { ...config, taxTypeId: null })
+    // The person from scenario 1 (a rand customer) now buys in dollars: Sage must end up with a second, dollar customer.
+    await post("7-same-person-buys-in-usd", order(7, { currencyCode: "USD", total: 230, items: [{ ...order(7).items[0], unitPrice: 230, sageItemCode: code(0) }] }))
+  }
+  if ((process.env.SAGE_SCENARIO ?? "").trim() === "usd") {
+    await dollarSet()
+    log(`dollar customer for the scenario-1 email: ${(await map.get("sandbox.client@aiautomations.co.za", "USD")) ?? "none"}`)
+    return
+  }
+
   await post("1-new-customer-one-item", order(1, { items: [{ ...order(1).items[0], sageItemCode: code(0) }] }))
   await post("2-same-customer-again", order(2, { items: [{ ...order(2).items[0], sageItemCode: code(0) }] }))
   await post(
@@ -247,11 +266,7 @@ async function writeSet(config: SageConfig, client: SageClient): Promise<void> {
     }),
   )
   await post("4-first-order-again", order(1))
-  // A fresh buyer in dollars: posts a dollar invoice when SAGE_CURRENCY_ID_USD is set, else reports held.
-  await post("5-usd-order-posts-dollar-invoice", order(5, { currencyCode: "USD", total: 230, email: "sandbox.usd@aiautomations.co.za", customerName: "Sandbox Dollar", items: [{ ...order(5).items[0], unitPrice: 230, sageItemCode: code(0) }] }))
-  await post("6-tax-type-unset", order(6), { ...config, taxTypeId: null })
-  // The person from scenario 1 (a rand customer) now buys in dollars: Sage must end up with a second, dollar customer.
-  await post("7-same-person-buys-in-usd", order(7, { currencyCode: "USD", total: 230, items: [{ ...order(7).items[0], unitPrice: 230, sageItemCode: code(0) }] }))
+  await dollarSet()
   const [zarId, usdId] = [await map.get("sandbox.client@aiautomations.co.za", "ZAR"), await map.get("sandbox.client@aiautomations.co.za", "USD")]
   log(`same person: rand customer ${zarId ?? "none"}, dollar customer ${usdId ?? "none"}${zarId !== null && usdId !== null && zarId !== usdId ? " (two customers, as expected)" : ""}`)
   log(`customers known to the run: ${map.map.size}`)
