@@ -1,5 +1,20 @@
 # Sage item codes: dry-run list (26 Nov 2026)
 
+## Written on the review shop, 8 Dec 2026
+
+Johan ran the script on the server after the deploy of c20d2e4 (dry run, then `-e DRY_RUN=false`).
+
+| Count | |
+|---|---|
+| Products / variants read | 138 / 236 |
+| Written (`variant.metadata.sage_item_code`) | 149: 147 from the map (Carla's five of 2 Dec included), 2 membership codes (S0212, S0214) |
+| Unchanged / conflict | 0 / 0 |
+| No code | 87, all on draft products (old shop copies, not on sale) |
+
+The script printed "done: 149 variant(s) written". The confirming second dry run (expect "unchanged 149") is still to run: the SSH session dropped after the write. A draft product that is published later has no code until one is added.
+
+The 26 Nov list below is history.
+
 What the script `apps/medusa/src/scripts/set-sage-item-codes-2026-11-26.ts` would write. **Nothing was written.** The plan logic ran on the review shop's public product list, read today: 62 published products, 149 variants. Draft products (most membership levels, products not on sale) are not in that list; the real dry run inside the box covers them too.
 
 For Carla:
