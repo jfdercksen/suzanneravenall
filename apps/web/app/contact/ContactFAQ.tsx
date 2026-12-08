@@ -23,7 +23,7 @@ const FAQ_ITEMS = [
     // Programmes run on Zoom (https://suzanneravenall.com/guided-programmes/); in-person Rapid Repatterning and
     // Resonance Repatterning sessions are sold on the live product pages. Decision 9 (6 Oct): Zoom plus in person in Kyalami.
     answer:
-      'Programmes run online via Zoom. Private sessions are available via Zoom or in person in Kyalami, Johannesburg, where the session type offers both. Energetic clearings are done remotely.',
+      'Programmes run online via Zoom. Private sessions are available via Zoom or face to face in Kyalami, Johannesburg, where the session type offers both. Energetic clearings are done remotely.',
   },
   {
     id: 'faq-3',
