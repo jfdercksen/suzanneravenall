@@ -12,7 +12,7 @@
     },
     {
       "handle": "rapid-repatterning-session",
-      "variant_title": "90 min in-person",
+      "variant_title": "90 min face-to-face",
       "woo_id": 14331,
       "woo_name": "Rapid Repatterning Session (90 mins In-person)",
       "sage_item_code": "S0103",
@@ -84,7 +84,7 @@
     },
     {
       "handle": "rapid-repatterning-session",
-      "variant_title": "60 min in-person",
+      "variant_title": "60 min face-to-face",
       "woo_id": 14335,
       "woo_name": "Rapid Repatterning Session (60 mins) (In-person session)",
       "sage_item_code": "S0156",
