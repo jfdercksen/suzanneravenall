@@ -22,6 +22,8 @@ const CASES: Array<[string, string]> = [
   // Any other page carrying a token param.
   ['https://suzanneravenall.com/portal?foo=1&token=abc', 'https://suzanneravenall.com/portal'],
   ['/explore/leadership/quiz?token=abc', '/explore/leadership/quiz'],
+  ['https://suzanneravenall.com/staff/consent?q=thandi%40example.com', 'https://suzanneravenall.com/staff/consent'],
+  ['/staff/consent/?q=Thandi', '/staff/consent/'],
   // Ordinary pages keep their query (campaign tags etc.).
   ['https://suzanneravenall.com/shop?utm_source=fb', 'https://suzanneravenall.com/shop?utm_source=fb'],
   ['https://suzanneravenall.com/explore/leadership?utm_source=fb', 'https://suzanneravenall.com/explore/leadership?utm_source=fb'],

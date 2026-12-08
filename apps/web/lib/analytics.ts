@@ -23,8 +23,9 @@ export function isUsableGaId(id: string | undefined | null): id is string {
   return GA_ID_PATTERN.test(id) && !GA_PLACEHOLDER_PATTERN.test(id)
 }
 
-// Pages whose query string must never reach analytics.
-const PRIVATE_PATH_PATTERN = /^\/explore\/[^/]+\/quiz\/?$/
+// Pages whose query string must never reach analytics (the quiz; the staff
+// Consent Register, whose ?q= is a client's name or email).
+const PRIVATE_PATH_PATTERN = /^\/(explore\/[^/]+\/quiz|staff\/consent)\/?$/
 // email=: the order mail's portal links (/portal/signup?email=, H-13) must not
 // send the buyer's address to GA or Clarity.
 const TOKEN_PARAM_PATTERN = /[?&](token|email)=/i
