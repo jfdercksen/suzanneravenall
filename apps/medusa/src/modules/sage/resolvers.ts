@@ -6,7 +6,7 @@
 import type { CustomerExtras, SageClient } from "./client"
 import { requireCashCustomerId, type SageConfig, type SageCurrency } from "./config"
 import type { SageCustomer } from "./types"
-import { SageHold } from "./errors"
+import { SageApiError, SageHold } from "./errors"
 import type { CustomerMapStore, ItemCacheStore } from "./store"
 
 type CustomerClient = Pick<SageClient, "findCustomerByEmail" | "createCustomer">
@@ -47,9 +47,37 @@ export async function resolveCustomerId(deps: {
   const sameCurrency = (c: SageCustomer): boolean =>
     currency === "USD" ? usdId !== null && customerCurrencyId(c) === usdId : customerCurrencyId(c) === null || customerCurrencyId(c) !== usdId
   const found = await deps.client.findCustomerByEmail(email, sameCurrency)
-  const customer = found ?? (await deps.client.createCustomer(deps.name || email, email, { ...deps.extra, currencyId: currency === "USD" ? usdId : null }))
+  const customer = found ?? (await createWithUniqueName(deps.client, deps.name || email, email, currency, { ...deps.extra, currencyId: currency === "USD" ? usdId : null }))
   await deps.map.put(email, customer.ID, currency)
   return customer.ID
+}
+
+/** Sage's answer when a customer name is taken (practice company, 8 Dec 2026). */
+const NAME_TAKEN = /name must be unique/i
+
+/**
+ * Sage refuses a second customer with the same name. That happens when a rand
+ * customer buys in dollars (one currency per customer, so a second customer is
+ * needed) and when two buyers share a name. The plain name is tried first; on
+ * a clash the dollar customer becomes "Name (USD)", and as a last resort the
+ * email goes in brackets, which is unique per currency.
+ */
+async function createWithUniqueName(
+  client: CustomerClient,
+  name: string,
+  email: string,
+  currency: SageCurrency,
+  extra: CustomerExtras,
+): Promise<SageCustomer> {
+  const names = [name, ...(currency === "USD" ? [`${name} (USD)`, `${name} (${email}, USD)`] : [`${name} (${email})`])]
+  for (let i = 0; ; i++) {
+    try {
+      return await client.createCustomer(names[i], email, i === 0 ? extra : { ...extra, contactName: extra.contactName ?? name })
+    } catch (err) {
+      const taken = err instanceof SageApiError && NAME_TAKEN.test(err.message)
+      if (!taken || i === names.length - 1) throw err
+    }
+  }
 }
 
 export class ItemResolver {

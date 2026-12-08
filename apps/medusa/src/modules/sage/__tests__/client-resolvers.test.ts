@@ -184,6 +184,30 @@ describe('resolveCustomerId', () => {
     expect(await d.map.get('new@x.co')).toBe(41)
   })
 
+  it('a dollar customer whose name Sage already has (the rand customer) is saved as "Name (USD)"', async () => {
+    const d = mk()
+    d.client.createCustomer
+      .mockRejectedValueOnce(new SageApiError('Sage POST /Customer/Save failed: 400 Customer Name Must Be Unique.', 400))
+      .mockResolvedValueOnce({ ID: 77, Name: 'Ann Lee (USD)' })
+    const id = await resolveCustomerId({ ...d, config: { ...config, currencyIdUsd: 151 }, email: 'ann@x.co', name: 'Ann Lee', currency: 'USD' })
+    expect(id).toBe(77)
+    expect(d.client.createCustomer).toHaveBeenLastCalledWith('Ann Lee (USD)', 'ann@x.co', { currencyId: 151, contactName: 'Ann Lee' })
+  })
+
+  it('a second rand buyer with a taken name gets the email in brackets; other errors are not retried', async () => {
+    const d = mk()
+    d.client.createCustomer
+      .mockRejectedValueOnce(new SageApiError('Sage POST /Customer/Save failed: 400 Customer Name Must Be Unique.', 400))
+      .mockResolvedValueOnce({ ID: 78, Name: 'Ann Lee (ann2@x.co)' })
+    await resolveCustomerId({ ...d, config, email: 'ann2@x.co', name: 'Ann Lee' })
+    expect(d.client.createCustomer).toHaveBeenLastCalledWith('Ann Lee (ann2@x.co)', 'ann2@x.co', { currencyId: null, contactName: 'Ann Lee' })
+
+    const e = mk()
+    e.client.createCustomer.mockRejectedValueOnce(new SageApiError('Sage POST /Customer/Save failed: 400 Email is invalid', 400))
+    await expect(resolveCustomerId({ ...e, config, email: 'bad@x.co', name: 'Bad' })).rejects.toThrow(/Email is invalid/)
+    expect(e.client.createCustomer).toHaveBeenCalledTimes(1)
+  })
+
   it('cash mode uses the cash customer and no lookup', async () => {
     const d = mk()
     const cash = sageConfigFromEnv({ SAGE_CUSTOMER_MODE: 'cash', SAGE_CASH_CUSTOMER_ID: '99' })

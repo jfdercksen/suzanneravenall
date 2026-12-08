@@ -1,0 +1,83 @@
+{
+  "request": {
+    "CustomerId": 921584,
+    "Date": "2026-12-08",
+    "DueDate": "2026-12-08",
+    "Inclusive": true,
+    "Reference": "SR_90007",
+    "Message": "Thank you for your purchase.",
+    "Lines": [
+      {
+        "SelectionId": 678686,
+        "LineType": 1,
+        "TaxTypeId": 158053,
+        "Description": "Rapid Repatterning Session - 90 min online",
+        "Quantity": 1,
+        "UnitPriceInclusive": 230,
+        "DiscountPercentage": 0
+      }
+    ],
+    "CurrencyId": 151
+  },
+  "response": {
+    "DueDate": "2026-12-08T00:00:00Z",
+    "Status": "Unpaid",
+    "Paid": false,
+    "Locked": false,
+    "CustomerId": 921584,
+    "CustomerName": "Sandbox Client (USD)",
+    "Modified": "2026-12-08T11:44:35.123",
+    "Created": "2026-12-08T11:44:35.127",
+    "Customer_CurrencyId": 151,
+    "Customer_ExchangeRate": 0.057597333,
+    "ID": 6831478,
+    "Date": "2026-12-08T00:00:00Z",
+    "Inclusive": true,
+    "DiscountPercentage": 0,
+    "TaxReference": "",
+    "DocumentNumber": "INV0000008",
+    "Reference": "SR_90007",
+    "Message": "Thank you for your purchase.",
+    "Discount": 0,
+    "Exclusive": 230,
+    "Tax": 0,
+    "Rounding": 0,
+    "Total": 230,
+    "AmountDue": 230,
+    "PostalAddress01": "",
+    "PostalAddress02": "",
+    "PostalAddress03": "",
+    "PostalAddress04": "",
+    "PostalAddress05": "",
+    "DeliveryAddress01": "",
+    "DeliveryAddress02": "",
+    "DeliveryAddress03": "",
+    "DeliveryAddress04": "",
+    "DeliveryAddress05": "",
+    "Printed": false,
+    "Editable": true,
+    "HasAttachments": false,
+    "HasNotes": false,
+    "HasAnticipatedDate": false,
+    "HasSpecialCountryTax": false,
+    "Lines": [
+      {
+        "SelectionId": 678686,
+        "TaxTypeId": 158053,
+        "ID": 2103381,
+        "Description": "Rapid Repatterning Session - 90 min online",
+        "LineType": 1,
+        "Quantity": 1,
+        "UnitPriceExclusive": 230,
+        "UnitPriceInclusive": 230,
+        "TaxPercentage": 0,
+        "DiscountPercentage": 0,
+        "Exclusive": 230,
+        "Discount": 0,
+        "Tax": 0,
+        "Total": 230,
+        "Comments": ""
+      }
+    ]
+  }
+}
