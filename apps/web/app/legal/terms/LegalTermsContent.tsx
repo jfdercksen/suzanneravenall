@@ -11,8 +11,10 @@ import {
   REFUND_TERMS,
   REFUND_TERMS_TITLE,
 } from '@/lib/legal/booking-terms'
+import { TERMS_LAST_UPDATED } from '@/lib/consent/terms'
 
-const LAST_UPDATED = '25 November 2026'
+// The date is also the stored Terms version at checkout (lib/consent/terms.ts).
+const LAST_UPDATED = TERMS_LAST_UPDATED
 
 interface LegalTermsContentProps {
   /** The session rules section (D024): hidden until Suzanne approves it */

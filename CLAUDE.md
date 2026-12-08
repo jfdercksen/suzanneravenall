@@ -188,6 +188,7 @@ Docs: https://developers.cloudflare.com/agents/
 | `/intake/[token]` | `app/intake/[token]/page.tsx` | Client intake form after a private-session purchase (personal link, form from the CMS) |
 | `/portal/novice` | `app/portal/novice/page.tsx` | Member uploads Novice documents and sends them to the team (access starts on approval) |
 | `/staff/novice` and `/staff/novice/[id]` | `app/staff/novice/page.tsx`, `[id]/page.tsx` | Team reviews and approves Novice applications (Staff role, every view and decision logged) |
+| `/staff/consent` | `app/staff/consent/page.tsx` | POPIA Consent Register (G10): every consent, marketing choice, opt-out and withdrawal, one spreadsheet download (logged), and the form to log and action withdrawals (Staff role) |
 | `/staff/submissions/[type]` and `/[type]/[id]` | `app/staff/submissions/[type]/page.tsx`, `[id]/page.tsx` | Read-only quiz and intake answers for staff (Payload login, Staff role only, every view logged), KI125 |
 
 ---

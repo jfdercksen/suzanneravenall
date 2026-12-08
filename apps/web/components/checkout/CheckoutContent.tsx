@@ -277,7 +277,12 @@ function PayPalRedirect({ approvalUrl }: { approvalUrl: string }) {
   return null
 }
 
-export default function CheckoutContent() {
+interface CheckoutContentProps {
+  /** The Terms version the tick is for (lib/consent/terms.ts), stored with it. */
+  termsVersion?: string
+}
+
+export default function CheckoutContent({ termsVersion = '' }: CheckoutContentProps = {}) {
   const router = useRouter()
   const { cart, isLoading, setContact: saveContact, applyPromoCode, removePromoCode } = useCart()
 
@@ -411,6 +416,7 @@ export default function CheckoutContent() {
       metadata: {
         ...businessMetadata(businessDetails),
         terms_accepted_at: new Date().toISOString(),
+        terms_version: termsVersion,
         ...marketingCartMetadata(marketing, new Date()),
       },
     })
