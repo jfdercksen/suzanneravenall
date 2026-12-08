@@ -85,6 +85,8 @@ Done when all seven servers return 169.239.180.49 for both names. A public map s
 | G7 | **Backblaze B2 cap**: off-box backups of aimate-db1 have failed every night since 6 Nov (cap exceeded). See A12 | Johan (account) | T1 off-box copy |
 | G8 | Prerequisites R1-R3 below merged and deployed to the box by Thursday | Us, Johan deploys | T5, F3, F4 |
 | G9 | Test records removed (A13), at least the two 100% vouchers | Johan, per item | F0 |
+| G10 | **POPIA Consent Register** (promised to Suzanne and Shayna by Johan, 8 Dec 2026, "ready when the new website goes live"): (a) a staff page with one spreadsheet download: client, date and time, form or terms version, each answer, channel, across orders and the lead, quiz and intake forms; (b) the Terms and Conditions version stored with every checkout tick (today only the time); (c) withdrawals and marketing opt-outs recorded in the register (their procedure: actioned within 5 working days). Not built; needs Johan's yes | Us build, Johan deploys | F0 |
+| G11 | **POPIA wording from RI-F-POPIA-09** (Suzanne's form, attached to her mail of 8 Nov 2026, not in the repo): Part A as the Privacy Notice text, Part B as the quiz consent (replaces the interim QUIZ_CONSENT_TEXT and bumps CONSENT_FORM_VERSION). KI122 | Johan supplies the document, we build | Suzanne's test, F0 |
 
 ---
 
