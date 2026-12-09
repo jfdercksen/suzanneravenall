@@ -23,7 +23,7 @@ import {
 /**
  * Reads every source of the Consent Register (lib/consent/register.ts) on the
  * server. Only the consent fields are selected: never a quiz answer and, from
- * an intake form, only its acknowledgement tick.
+ * an intake form, only its disclaimer tick.
  *
  * Complete or not at all: every source is read to the total its server
  * reports, and a source that fails, or reads fewer rows than that total, is
