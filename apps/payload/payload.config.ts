@@ -32,6 +32,7 @@ import { Media } from './src/collections/Media'
 import { IntakeForms } from './src/collections/IntakeForms'
 import { seedIntakeForms } from './src/seed/seedIntakeForms'
 import { cmsOrigins } from './src/lib/cmsOrigins'
+import { brevoEmailAdapter } from './src/lib/brevoEmail'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -91,6 +92,9 @@ export default buildConfig({
   }),
 
   sharp,
+
+  // "Forgot password" and any other CMS mail go through Brevo (11 Dec 2026).
+  email: brevoEmailAdapter(),
 
   secret: process.env.PAYLOAD_SECRET ?? '',
 
