@@ -339,6 +339,10 @@ services:
       # Read by apps/payload/src/lib/cmsOrigins.ts for the CMS csrf/cors list (go-live R5);
       # empty is fine, PAYLOAD_URL alone is enough.
       PAYLOAD_PUBLIC_SERVER_URL: ${PAYLOAD_PUBLIC_SERVER_URL:-}
+      # CMS "Forgot password" mail (apps/payload/src/lib/brevoEmail.ts); the same
+      # names and values as the web service, nothing new to add to infra/.env.
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
       NODE_ENV: ${NODE_ENV}
     volumes:
       # Media uploads (blog images). Without a volume they lived in the
