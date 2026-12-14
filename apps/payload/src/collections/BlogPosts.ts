@@ -1,7 +1,17 @@
 import type { CollectionConfig, Access } from 'payload'
 
-const isAdmin: Access = ({ req: { user } }) =>
-  (user as unknown as { role?: string } | null)?.role === 'admin'
+const roleOf = (user: unknown): string | undefined => (user as { role?: string } | null)?.role
+
+const isAdmin: Access = ({ req: { user } }) => roleOf(user) === 'admin'
+
+/**
+ * Admins and the Staff role write blog posts (Johan, 14 Dec 2026: Shayna and
+ * Carla edit the blog themselves). Deleting stays admin-only.
+ */
+const isAdminOrStaff: Access = ({ req: { user } }) => {
+  const role = roleOf(user)
+  return role === 'admin' || role === 'staff'
+}
 
 export const BlogPosts: CollectionConfig = {
   slug: 'blog-posts',
@@ -65,6 +75,17 @@ export const BlogPosts: CollectionConfig = {
         date: {
           pickerAppearance: 'dayAndTime',
         },
+        description: 'Leave empty to use the moment you first tick Published.',
+      },
+      hooks: {
+        // The blog sorts by this date; a post published without one would
+        // land out of order, so the first publish fills it in.
+        beforeChange: [
+          ({ value, siblingData }) => {
+            if (!value && siblingData?.isPublished === true) return new Date().toISOString()
+            return value
+          },
+        ],
       },
     },
     {
@@ -114,8 +135,8 @@ export const BlogPosts: CollectionConfig = {
         },
       }
     },
-    create: isAdmin,
-    update: isAdmin,
+    create: isAdminOrStaff,
+    update: isAdminOrStaff,
     delete: isAdmin,
   },
 }
