@@ -11,6 +11,8 @@ import { bookerName, isInPersonSession, type SessionLine } from '@suzanne/integr
 import { orderProductType, type OrderCategoryForType } from '@/lib/checkout/orderProductType'
 import { orderGateLink } from '@/lib/booking/order-link'
 import { portalInviteFor } from '@/lib/portal/portal-invite'
+import { displayDiscount } from '@/lib/money'
+import { companyVatNumber } from '@/lib/email/company'
 
 interface MedusaOrderItem {
   id: string
@@ -174,7 +176,15 @@ export async function POST(req: NextRequest) {
       unitPrice: item.unit_price,
     })),
     subtotal: order.subtotal,
-    discountTotal: Number(order.discount_total ?? 0),
+    // Shown so subtotal, discount and total add up to the cent (order #1003:
+    // 17.50 less 15% showed -2.63 with a total of 14.88). The tax line only
+    // appears for a VAT-registered company, so only then does tax count.
+    discountTotal: displayDiscount(
+      order.discount_total,
+      order.subtotal,
+      order.total,
+      companyVatNumber() !== null ? order.tax_total : 0
+    ),
     taxTotal: order.tax_total,
     total: order.total,
     productType,

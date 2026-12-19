@@ -34,6 +34,20 @@ export function roundMoney(value: AmountLike): number {
   return fromMinor(toMinor(value))
 }
 
+/**
+ * The discount to SHOW beside a subtotal and total, so the three add up to the
+ * cent. A fractional discount (17.50 less 15% is 2.625) rounds up on its own
+ * (2.63) while the total rounds up too (14.875 -> 14.88), and 17.50 - 2.63 is
+ * 14.87. Within one cent of Medusa's figure, show subtotal + tax - total instead
+ * (2.62). Pass tax only where the document shows a tax line. Web-only helper.
+ */
+export function displayDiscount(discount: AmountLike, subtotal: AmountLike, total: AmountLike, tax: AmountLike = 0): number {
+  const given = amountOf(discount)
+  if (given <= 0) return given
+  const derivedMinor = toMinor(subtotal) + toMinor(tax) - toMinor(total)
+  return Math.abs(derivedMinor - toMinor(given)) <= 1 ? fromMinor(derivedMinor) : given
+}
+
 /** "1660.00": the string PayFast and PayPal expect. */
 export function moneyString(value: AmountLike): string {
   return roundMoney(value).toFixed(2)

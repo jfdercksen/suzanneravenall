@@ -82,6 +82,33 @@ describe('POST /api/email/order-confirmation', () => {
     expect(h.logWarn).not.toHaveBeenCalled()
   })
 
+  it('shows a half-cent discount so subtotal, discount and total add up (order #1003)', async () => {
+    h.download.mockResolvedValue({ pdf: Buffer.from('%PDF') })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            order: {
+              ...medusaOrder,
+              currency_code: 'usd',
+              items: [{ id: 'i1', title: 'Breakthrough Trilogy', quantity: 1, unit_price: 17.5 }],
+              subtotal: 17.5,
+              discount_total: 2.625,
+              total: 14.875,
+            },
+          }),
+          { status: 200 }
+        )
+      )
+    )
+
+    const res = await POST(makeRequest({ orderId: 'order_1' }) as never)
+
+    expect(res.status).toBe(200)
+    expect(h.send.mock.calls[0]![0].order.discountTotal).toBe(2.62)
+  })
+
   it('falls back to the link and logs it when the PDF is not ready', async () => {
     h.download.mockResolvedValue({ pdf: null, reason: 'Object not found' })
 
