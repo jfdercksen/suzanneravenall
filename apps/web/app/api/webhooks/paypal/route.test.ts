@@ -7,7 +7,9 @@ vi.mock('@/lib/log', () => ({
 
 import { logError } from '@/lib/log'
 import { POST } from './route'
+import { resetShopStatusCache } from '@/lib/cart/whole-units'
 
+const SINCE = '2026-12-01T00:00:00.000Z'
 const MEDUSA_BASE = 'http://medusa-test:9000'
 
 // A PAYMENT.CAPTURE.COMPLETED event: the resource is the capture itself.
@@ -41,9 +43,19 @@ function makeFetchMock({
   completedAt = null as string | null,
   sessionOk = true,
   reconcile = { ok: true, status: 'clear' } as { ok: boolean; status?: string },
+  createdAt = '2026-12-18T09:00:00.000Z' as string | null,
+  since = SINCE as string | null,
+  statusCode = 200,
 } = {}) {
   return vi.fn(async (url: string | URL, _init?: RequestInit) => {
     const href = url.toString()
+    if (href.endsWith('/store/shop-status')) {
+      return {
+        ok: statusCode >= 200 && statusCode < 300,
+        status: statusCode,
+        json: async () => ({ whole_units_since: since }),
+      }
+    }
     if (href.endsWith('/hooks/payment-reconcile')) {
       return { ok: reconcile.ok, status: reconcile.ok ? 200 : 500, json: async () => ({ status: reconcile.status }) }
     }
@@ -70,7 +82,9 @@ function makeFetchMock({
     return {
       ok: cartOk,
       status: cartOk ? 200 : 500,
-      json: async () => ({ cart: { id: 'cart_1', total: cartTotal, currency_code: cartCurrency, completed_at: completedAt } }),
+      json: async () => ({
+        cart: { id: 'cart_1', total: cartTotal, currency_code: cartCurrency, completed_at: completedAt, created_at: createdAt },
+      }),
     }
   })
 }
@@ -82,6 +96,7 @@ function completeCalls(fetchMock: ReturnType<typeof makeFetchMock>) {
 describe('POST /api/webhooks/paypal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetShopStatusCache()
     process.env.MEDUSA_BACKEND_URL = MEDUSA_BASE
     process.env.PAYPAL_CLIENT_ID = 'client'
     process.env.PAYPAL_CLIENT_SECRET = 'secret'
@@ -204,6 +219,39 @@ describe('POST /api/webhooks/paypal', () => {
       undefined,
       expect.objectContaining({ cartId: 'cart_1' }),
     )
+  })
+
+  describe('whole-units gate', () => {
+    it('answers 200 and places no order for a payment on a cart started before the marker', async () => {
+      const fetchMock = makeFetchMock({ createdAt: '2026-11-20T08:00:00Z' })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeEvent('49.00') as never)
+      expect(res.status).toBe(200)
+      expect(completeCalls(fetchMock)).toHaveLength(0)
+      expect(fetchMock.mock.calls.some(([u]) => u.toString().endsWith('/payment-sessions'))).toBe(false)
+      expect(logError).toHaveBeenCalledWith(
+        expect.stringContaining('NO ORDER PLACED'),
+        undefined,
+        expect.objectContaining({ cartId: 'cart_1', captureId: 'CAP1' }),
+      )
+    })
+
+    it('treats every payment as a cents cart while the shop is not converted', async () => {
+      const fetchMock = makeFetchMock({ since: null })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeEvent('49.00') as never)
+      expect(res.status).toBe(200)
+      expect(completeCalls(fetchMock)).toHaveLength(0)
+      expect(logError).toHaveBeenCalledWith(expect.stringContaining('NO ORDER PLACED'), undefined, expect.anything())
+    })
+
+    it('asks PayPal to retry, completing nothing, when the shop status cannot be read', async () => {
+      const fetchMock = makeFetchMock({ statusCode: 500 })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeEvent('49.00') as never)
+      expect(res.status).toBe(500)
+      expect(completeCalls(fetchMock)).toHaveLength(0)
+    })
   })
 
   it('does not load or complete anything for a denied capture', async () => {

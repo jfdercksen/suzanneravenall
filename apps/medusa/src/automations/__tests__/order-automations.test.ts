@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { ThinkificClient, VtigerClient, type OrderSnapshot, type StaffAlert } from '@suzanne/integrations'
+import { prepareOrderForVtiger, ThinkificClient, VtigerClient, type OrderSnapshot, type StaffAlert } from '@suzanne/integrations'
 import { makeFakeThinkific, type FakeThinkificOptions } from '../../../../../packages/integrations/src/test-utils-thinkific'
 import { makeFakeVtiger, type FakeVtigerOptions } from '../../../../../packages/integrations/src/test-utils'
 import { AutomationQueue, RETRY_DELAYS_MS } from '../../modules/automations/queue'
@@ -430,6 +430,7 @@ describe('buildOrderSnapshot', () => {
       id: 'order_01QA',
       display_id: 21,
       total: 1660,
+      currency_code: 'zar',
       created_at: new Date(T0).toISOString(),
       email: 'qa.buyer@example.com',
       customer: { email: 'qa.buyer@example.com', first_name: null, last_name: null },
@@ -453,5 +454,13 @@ describe('buildOrderSnapshot', () => {
       new Date(T0),
     )
     expect(snap.business).toEqual({ companyName: 'Acme (Pty) Ltd', vatNumber: '4123456789', registrationNumber: null })
+  })
+
+  it('carries the currency, so a dollar order adds nothing to the Vtiger rand spend (review, 19 Dec 2026)', () => {
+    const snap = buildOrderSnapshot(graphOrder({ currency_code: 'usd', total: { toJSON: () => 17.5 } }), new Date(T0))
+    expect(snap.currency_code).toBe('usd')
+    const prepared = prepareOrderForVtiger(snap, new Date(T0))
+    expect(prepared.totalZar).toBe(0)
+    expect(prepared.totalDisplay).toBe('$17.50')
   })
 })

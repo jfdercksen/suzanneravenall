@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 
 let cartState: { cart: unknown; isLoading: boolean } = { cart: null, isLoading: false }
 const setContact = vi.fn(async () => true)
+const clearCart = vi.fn(async () => undefined)
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -17,6 +18,7 @@ vi.mock('@/lib/cart', () => ({
     setContact,
     applyPromoCode: vi.fn(),
     removePromoCode: vi.fn(),
+    clearCart,
   }),
   formatPrice: (n: number, c = 'zar') => `${c === 'usd' ? '$' : 'R'}${(n / 100).toFixed(2)}`,
 }))
@@ -53,6 +55,7 @@ async function reachPayment(country?: 'ZA' | 'INTL') {
 describe('CheckoutContent gateway by cart currency', () => {
   beforeEach(() => {
     setContact.mockClear()
+    clearCart.mockClear()
   })
 
   afterEach(() => {
@@ -120,5 +123,34 @@ describe('CheckoutContent gateway by cart currency', () => {
     expect(body.cartId).toBe('cart_1')
     // The currency comes from the cart on the server, never from the client.
     expect(body).not.toHaveProperty('currencyCode')
+  })
+
+  it('shows the PayFast route message while the shop is closed, with no empty-cart button', async () => {
+    cartState = { cart: cartIn('zar'), isLoading: false }
+    const message = 'Checkout is closed for a few minutes while we update the shop. Please try again shortly.'
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: message, shopClosed: true }) })))
+    const user = await reachPayment('ZA')
+    await user.click(await screen.findByRole('button', { name: /Pay with PayFast/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.queryByRole('button', { name: /Empty my cart and start again/ })).not.toBeInTheDocument()
+  })
+
+  it('offers to empty a stale PayFast cart and clears it on click', async () => {
+    cartState = { cart: cartIn('zar'), isLoading: false }
+    const message = 'Our prices were updated after this cart was started. Please empty your cart and add the items again.'
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ error: message, staleCart: true }) })))
+    const user = await reachPayment('ZA')
+    await user.click(await screen.findByRole('button', { name: /Pay with PayFast/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    await user.click(screen.getByRole('button', { name: /Empty my cart and start again/ }))
+    expect(clearCart).toHaveBeenCalledWith('cart_1')
+  })
+
+  it('offers to empty a stale PayPal cart', async () => {
+    cartState = { cart: cartIn('usd'), isLoading: false }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ error: 'Prices changed', staleCart: true }) })))
+    const user = await reachPayment()
+    await user.click(await screen.findByRole('button', { name: /Pay with PayPal/ }))
+    expect(await screen.findByRole('button', { name: /Empty my cart and start again/ })).toBeInTheDocument()
   })
 })

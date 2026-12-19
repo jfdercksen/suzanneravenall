@@ -6,6 +6,9 @@ vi.mock('@/lib/log', () => ({
 }))
 
 import { POST } from './route'
+import { resetShopStatusCache } from '@/lib/cart/whole-units'
+
+const SINCE = '2026-12-01T00:00:00.000Z'
 
 const MEDUSA_BASE = 'http://medusa-test:9000'
 const PUBLISHABLE_KEY = 'pk_test_123'
@@ -25,6 +28,7 @@ const BASE_CART = {
   currency_code: 'usd',
   items: [{ id: 'item_1' }],
   completed_at: null,
+  created_at: '2026-12-18T09:00:00.000Z',
 }
 
 const BASE_BODY = {
@@ -38,9 +42,18 @@ function makeFetchMock({
   cartStatus = 200,
   cartOk = true,
   oauthOk = true,
+  since = SINCE as string | null,
+  statusCode = 200,
 } = {}) {
   return vi.fn(async (url: string | URL, _init?: RequestInit) => {
     const href = url.toString()
+    if (href.endsWith('/store/shop-status')) {
+      return {
+        ok: statusCode >= 200 && statusCode < 300,
+        status: statusCode,
+        json: async () => ({ whole_units_since: since }),
+      }
+    }
     if (href.endsWith('/v1/oauth2/token')) {
       return { ok: oauthOk, status: oauthOk ? 200 : 401, json: async () => ({ access_token: 'tok' }) }
     }
@@ -72,6 +85,7 @@ function orderBody(fetchMock: FetchMock) {
 describe('POST /api/checkout/paypal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetShopStatusCache()
     process.env.MEDUSA_BACKEND_URL = MEDUSA_BASE
     process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY = PUBLISHABLE_KEY
     process.env.PAYPAL_CLIENT_ID = 'client'
@@ -175,24 +189,46 @@ describe('POST /api/checkout/paypal', () => {
     expect(data.error).not.toContain('OAuth')
   })
 
-  it('refuses with 409 staleCart, and calls no PayPal endpoint, for a cart started before WHOLE_UNITS_SINCE', async () => {
-    const previous = process.env.WHOLE_UNITS_SINCE
-    process.env.WHOLE_UNITS_SINCE = '2026-12-15T00:00:00Z'
-    try {
-      const fetchMock = makeFetchMock({
-        cart: { ...BASE_CART, total: 4900, created_at: '2026-12-10T08:00:00Z' },
-      })
-      vi.stubGlobal('fetch', fetchMock)
-      const res = await POST(makeRequest(BASE_BODY) as never)
-      expect(res.status).toBe(409)
-      expect(await res.json()).toMatchObject({ staleCart: true })
-      // Only the Medusa cart read: no OAuth token, no order.
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(`${MEDUSA_BASE}/store/carts/cart_1`)
-      expect(orderBody(fetchMock)).toBeNull()
-    } finally {
-      if (previous === undefined) delete process.env.WHOLE_UNITS_SINCE
-      else process.env.WHOLE_UNITS_SINCE = previous
-    }
+  it('refuses with 409 staleCart, and calls no PayPal endpoint, for a cart started before the whole-units marker', async () => {
+    const fetchMock = makeFetchMock({
+      cart: { ...BASE_CART, total: 4900, created_at: '2026-11-20T08:00:00Z' },
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ staleCart: true })
+    // Only the Medusa cart read and the shop-status read: no OAuth token, no order.
+    const urls = fetchMock.mock.calls.map(([u]) => u.toString())
+    expect(urls).toEqual([`${MEDUSA_BASE}/store/carts/cart_1`, `${MEDUSA_BASE}/store/shop-status`])
+    expect(orderBody(fetchMock)).toBeNull()
+  })
+
+  it('returns 503 shopClosed, and calls no PayPal endpoint, while the shop is not converted', async () => {
+    const fetchMock = makeFetchMock({ since: null })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(503)
+    expect(await res.json()).toMatchObject({ shopClosed: true })
+    expect(fetchMock.mock.calls.some(([u]) => u.toString().includes('paypal.com'))).toBe(false)
+  })
+
+  it('returns 503 shopClosed when the shop status answers 500', async () => {
+    const fetchMock = makeFetchMock({ statusCode: 500 })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(503)
+    expect(await res.json()).toMatchObject({ shopClosed: true })
+    expect(orderBody(fetchMock)).toBeNull()
+  })
+
+  it('sends PayPal a fractional dollar total with two decimals', async () => {
+    const fetchMock = makeFetchMock({ cart: { ...BASE_CART, total: 17.5, currency_code: 'usd' } })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(200)
+    expect(orderBody(fetchMock)?.purchase_units[0]?.amount).toEqual({
+      currency_code: 'USD',
+      value: '17.50',
+    })
   })
 })

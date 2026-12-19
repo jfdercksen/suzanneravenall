@@ -60,18 +60,44 @@ describe("planWholeUnits", () => {
     expect(plan.warnings.join("\n")).toMatch(/price odd .*becomes 1660\.5/)
   })
 
-  it("lists prices edited since the deploy for a check by hand", () => {
+  it("blocks on a price edited since the deploy until it is listed by hand", () => {
+    const rows = [
+      row({ id: "recent", amount: 166000, updated_at: "2026-12-20T07:00:00Z" }),
+      row({ id: "old", amount: 166000, updated_at: "2026-11-01T07:00:00Z" }),
+    ]
+    const editedSince = new Date("2026-12-20T06:00:00Z")
+    const plan = planWholeUnits(rows, [], { editedSince })
+    expect(plan.blockers.join("\n")).toMatch(/price recent .*edited 2026-12-20T07:00:00\.000Z, after the deploy/)
+    expect(plan.blockers.join("\n")).not.toMatch(/price old/)
+
+    const confirmed = planWholeUnits(rows, [], { editedSince, confirmCents: ["recent"] })
+    expect(confirmed.blockers).toEqual([])
+    expect(confirmed.updates.map((u) => [u.id, u.to])).toEqual([["recent", 1660], ["old", 1660]])
+  })
+
+  it("leaves a price listed as already in whole units as it is", () => {
     const plan = planWholeUnits(
-      [
-        row({ id: "recent", amount: 166000, updated_at: "2026-12-20T07:00:00Z" }),
-        row({ id: "old", amount: 166000, updated_at: "2026-11-01T07:00:00Z" }),
-      ],
+      [row({ id: "typed", amount: 1660, updated_at: "2026-12-20T07:00:00Z" }), row({ id: "old", amount: 166000 })],
       [],
-      { editedSince: new Date("2026-12-20T06:00:00Z") },
+      { editedSince: new Date("2026-12-20T06:00:00Z"), keepAsIs: ["typed"] },
     )
-    expect(plan.warnings.join("\n")).toMatch(/price recent .*edited 2026-12-20T07:00:00\.000Z/)
-    expect(plan.warnings.join("\n")).not.toMatch(/price old/)
     expect(plan.blockers).toEqual([])
+    expect(plan.updates.map((u) => u.id)).toEqual(["old"])
+    expect(plan.warnings.join("\n")).toMatch(/price typed .*kept as it is/)
+  })
+
+  it("refuses a price listed both ways, or an id that is not a live price", () => {
+    const plan = planWholeUnits([row({ id: "a", amount: 166000 })], [], { confirmCents: ["a", "ghost"], keepAsIs: ["a"] })
+    expect(plan.blockers.join("\n")).toMatch(/price a is listed both as cents and as whole units/)
+    expect(plan.blockers.join("\n")).toMatch(/price ghost is listed by hand but is not a live price/)
+  })
+
+  it("refuses a second division when the prices as a whole already look like whole units", () => {
+    const plan = planWholeUnits(
+      [row({ id: "p1", amount: 1660 }), row({ id: "p2", amount: 2105 }), row({ id: "p3", amount: 13950 })],
+      [],
+    )
+    expect(plan.blockers.join("\n")).toMatch(/the median price is 2105: .*looks converted already/)
   })
 
   it("makes a region-rule dollar price plain when its set has no plain dollar price", () => {

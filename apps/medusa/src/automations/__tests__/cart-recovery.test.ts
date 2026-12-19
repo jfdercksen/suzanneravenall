@@ -27,11 +27,14 @@ const DELAYS: [number, number, number] = [1 * H, 23 * H, 48 * H]
 const quiet = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 
 const T0 = new Date('2026-10-20T10:00:00Z')
+/** The store marker of the whole-units conversion, before every test cart. */
+const WHOLE_UNITS_SINCE = Date.parse('2026-10-01T00:00:00Z')
 
 function cart(overrides: Partial<CartSnapshot> = {}): CartSnapshot {
   return {
     id: 'cart_1',
     email: 'johan+k04@aiautomations.co.za',
+    created_at: '2026-10-20T09:00:00Z',
     completed_at: null,
     currency_code: 'zar',
     total: 9900,
@@ -146,7 +149,9 @@ describe('recordCartActivity (upsert on cart_id)', () => {
 
 // ---------------------------------------------------------------------------
 
-function harness(opts: { carts?: Record<string, CartSnapshot | null>; send?: (template: number) => ReminderSendResult } = {}) {
+function harness(
+  opts: { carts?: Record<string, CartSnapshot | null>; send?: (template: number) => ReminderSendResult; since?: number | null } = {},
+) {
   let now = T0
   const store = new MemoryCartRecoveryStore()
   const carts: Record<string, CartSnapshot | null> = opts.carts ?? { cart_1: cart() }
@@ -165,6 +170,7 @@ function harness(opts: { carts?: Record<string, CartSnapshot | null>; send?: (te
   const handler = cartRecoveryEmailHandler({
     store: () => store,
     loadCart,
+    wholeUnitsSince: async () => opts.since === undefined ? WHOLE_UNITS_SINCE : opts.since,
     sendReminder,
     delays: () => DELAYS,
     now: () => now,
@@ -283,6 +289,25 @@ describe('reminder sequence (job + outbox handler)', () => {
     await h.tick()
     expect(h.sent).toEqual([])
     expect(await h.store.get('cart_1')).toMatchObject({ status: 'stopped', stop_reason: 'cart_empty' })
+  })
+
+  it('never mails a cart made before the switch to whole units', async () => {
+    const h = harness()
+    await h.start()
+    h.carts.cart_1 = cart({ created_at: '2026-09-30T23:59:59Z' })
+    h.at(H)
+    await h.tick()
+    expect(h.sent).toEqual([])
+    expect(await h.store.get('cart_1')).toMatchObject({ status: 'stopped', stop_reason: 'predates_whole_units' })
+  })
+
+  it('never mails while the shop is not converted to whole units', async () => {
+    const h = harness({ since: null })
+    await h.start()
+    h.at(H)
+    await h.tick()
+    expect(h.sent).toEqual([])
+    expect(await h.store.get('cart_1')).toMatchObject({ status: 'stopped', stop_reason: 'predates_whole_units' })
   })
 
   it('stops when the route reports the address unsubscribed or the cart not found', async () => {

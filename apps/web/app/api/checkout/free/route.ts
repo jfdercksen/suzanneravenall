@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { checkoutRefusal } from '@/lib/cart/whole-units'
 
 // Completes a cart whose total is zero after a voucher, so the buyer never
 // reaches a payment gateway. Guest checkout, like the PayFast ITN path: the
@@ -19,6 +20,7 @@ interface StoreCart {
   items?: unknown[]
   promotions?: { code: string | null }[]
   completed_at?: string | null
+  created_at?: string | null
 }
 
 interface MedusaCompleteResponse {
@@ -82,6 +84,9 @@ export async function POST(req: NextRequest) {
     if (Number(cart.total) !== 0) {
       return NextResponse.json({ error: 'This cart still has an amount to pay' }, { status: 409 })
     }
+    // A free order from a cart priced in cents would still carry 100x line prices.
+    const refusal = await checkoutRefusal(cart)
+    if (refusal) return NextResponse.json(refusal.body, { status: refusal.status })
 
     const res = await fetch(`${medusaBase()}/store/carts/${encodeURIComponent(cartId)}/complete`, {
       method: 'POST',

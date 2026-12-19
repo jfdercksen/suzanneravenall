@@ -284,7 +284,14 @@ interface CheckoutContentProps {
 
 export default function CheckoutContent({ termsVersion = '' }: CheckoutContentProps = {}) {
   const router = useRouter()
-  const { cart, isLoading, setContact: saveContact, applyPromoCode, removePromoCode } = useCart()
+  const { cart, isLoading, setContact: saveContact, applyPromoCode, removePromoCode, clearCart } = useCart()
+
+  /** The route's own message (written for the buyer); notes a stale cart. */
+  async function refusalMessage(res: Response, fallback: string): Promise<string> {
+    const body = (await res.json().catch(() => ({}))) as { error?: string; staleCart?: boolean }
+    if (body.staleCart) setStaleCart(true)
+    return body.error ?? fallback
+  }
 
   const [step, setStep] = useState<Step>(1)
   const [contact, setContact] = useState<ContactForm>({
@@ -301,6 +308,9 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
     endpoint: string
   } | null>(null)
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  // The cart was started while prices were in cents (Dec 2026 switch): it can
+  // never be paid, so the buyer is offered a fresh one.
+  const [staleCart, setStaleCart] = useState(false)
   const [payPalApprovalUrl, setPayPalApprovalUrl] = useState<string | null>(null)
   // Business checkout (optional): off by default so the personal checkout is unchanged.
   const [isBusiness, setIsBusiness] = useState(false)
@@ -432,6 +442,7 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
     if (!cart) return
     setIsSubmitting(true)
     setPaymentError(null)
+    setStaleCart(false)
 
     try {
       const firstItem = cart.items[0]
@@ -453,7 +464,7 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
       })
 
       if (!res.ok) {
-        throw new Error('Payment configuration error')
+        throw new Error(await refusalMessage(res, 'Unable to initialise payment. Please try again.'))
       }
 
       const data = (await res.json()) as {
@@ -475,6 +486,7 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
     if (!cart) return
     setIsSubmitting(true)
     setPaymentError(null)
+    setStaleCart(false)
 
     try {
       const firstItem = cart.items[0]
@@ -495,8 +507,7 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
       if (!res.ok) {
         // The route's own message is written for the buyer ("Add your email
         // address first"); KI085 hid it behind a generic line.
-        const err = (await res.json().catch(() => ({}))) as { error?: string }
-        throw new Error(err.error ?? 'Unable to initialise PayPal payment. Please try again.')
+        throw new Error(await refusalMessage(res, 'Unable to initialise PayPal payment. Please try again.'))
       }
 
       const data = (await res.json()) as { orderId: string; approvalUrl: string }
@@ -544,6 +555,7 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
     if (!cart) return
     setIsSubmitting(true)
     setPaymentError(null)
+    setStaleCart(false)
     try {
       const res = await fetch('/api/checkout/free', {
         method: 'POST',
@@ -553,8 +565,10 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
       const data = (await res.json().catch(() => ({}))) as {
         error?: string
         alreadyPlaced?: boolean
+        staleCart?: boolean
         order?: { id: string; display_id: number }
       }
+      if (data.staleCart) setStaleCart(true)
       if (res.status === 409 && data.alreadyPlaced) {
         // A retry after a dropped response: the first attempt did place it.
         router.push(`/checkout/confirmation?free=1&cartId=${encodeURIComponent(cart.id)}`)
@@ -947,6 +961,15 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
                     {paymentError && (
                       <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700" role="alert">
                         {paymentError}
+                        {staleCart && cart && (
+                          <button
+                            type="button"
+                            onClick={() => clearCart(cart.id)}
+                            className="block mt-2 font-medium text-red-700 underline underline-offset-2 transition-all duration-300 hover:text-red-900"
+                          >
+                            Empty my cart and start again
+                          </button>
+                        )}
                       </div>
                     )}
 

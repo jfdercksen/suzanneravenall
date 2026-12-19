@@ -73,7 +73,7 @@ export const PRICES_TO_ADD: PriceToAdd[] = [
 ]
 
 /** The store metadata key that marks a converted shop; a second conversion is refused while it is set. */
-export const WHOLE_UNITS_MARKER = "whole_units_since"
+export { WHOLE_UNITS_MARKER } from "@suzanne/integrations"
 
 function num(v: number | string | null | undefined): number {
   const n = Number(v)
@@ -98,10 +98,28 @@ export function rawFor(amount: number, raw: PriceRow["raw_amount"]): { value: st
  */
 export const LOWEST_PLAUSIBLE_CENTS = 1000
 
+/**
+ * A shop in cents has a median nonzero price far above R100 (10000 cents);
+ * Suzanne's catalogue was around 166000 on 19 Dec 2026. A median under this
+ * means the prices are most likely in whole units already (the store marker
+ * was lost, or the prices were put back by hand), so a second division is
+ * refused.
+ */
+export const LOWEST_PLAUSIBLE_MEDIAN_CENTS = 10000
+
+export type WholeUnitsOptions = {
+  /** Prices edited at or after this time (the whole-units deploy) may have been typed in whole units. */
+  editedSince?: Date
+  /** Price ids checked by hand and confirmed IN CENTS: converted like the rest. */
+  confirmCents?: string[]
+  /** Price ids checked by hand and confirmed ALREADY IN WHOLE UNITS: left as they are. */
+  keepAsIs?: string[]
+}
+
 export function planWholeUnits(
   rows: PriceRow[],
   toAdd: PriceToAdd[] = PRICES_TO_ADD,
-  opts: { editedSince?: Date } = {},
+  opts: WholeUnitsOptions = {},
 ): WholeUnitsPlan {
   const blockers: string[] = []
   const warnings: string[] = []
@@ -111,14 +129,42 @@ export function planWholeUnits(
 
   const label = (r: PriceRow) => ({ product: r.product_title ?? "(no product)", variant: r.variant_title ?? "(no variant)" })
   const sinceMs = opts.editedSince?.getTime()
+  const confirmCents = new Set(opts.confirmCents ?? [])
+  const keepAsIs = new Set(opts.keepAsIs ?? [])
+
+  for (const id of [...confirmCents].filter((id) => keepAsIs.has(id))) {
+    blockers.push(`price ${id} is listed both as cents and as whole units: pick one`)
+  }
+  const known = new Set(rows.map((r) => r.id))
+  for (const id of [...confirmCents, ...keepAsIs].filter((id) => !known.has(id))) {
+    blockers.push(`price ${id} is listed by hand but is not a live price: check the id`)
+  }
+
+  // A second division would sell R1,660 at R16.60: refuse when the prices as a
+  // whole already look like whole units.
+  const nonzero = rows.map((r) => num(r.amount)).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b)
+  if (nonzero.length > 0) {
+    const median = nonzero[Math.floor(nonzero.length / 2)] as number
+    if (median < LOWEST_PLAUSIBLE_MEDIAN_CENTS) {
+      blockers.push(`the median price is ${median}: under ${LOWEST_PLAUSIBLE_MEDIAN_CENTS} cents, this shop looks converted already`)
+    }
+  }
 
   for (const r of rows) {
     const { product, variant } = label(r)
+    if (keepAsIs.has(r.id)) {
+      warnings.push(`price ${r.id} (${product} / ${variant}) ${r.currency_code} ${String(r.amount)} kept as it is (listed as already in whole units)`)
+      continue
+    }
     // A price typed in whole units after the deploy (R1660 rather than 166000)
-    // looks like any cents price; only its edit time gives it away.
+    // looks like any cents price; only its edit time gives it away. It blocks
+    // until it is listed by hand as cents or as whole units.
     const editedMs = r.updated_at ? new Date(r.updated_at).getTime() : Number.NaN
-    if (sinceMs !== undefined && Number.isFinite(editedMs) && editedMs >= sinceMs) {
-      warnings.push(`price ${r.id} (${product} / ${variant}) ${r.currency_code} ${String(r.amount)} was edited ${new Date(editedMs).toISOString()}: if it was typed in whole units, fix it in the admin before applying`)
+    if (sinceMs !== undefined && Number.isFinite(editedMs) && editedMs >= sinceMs && !confirmCents.has(r.id)) {
+      blockers.push(
+        `price ${r.id} (${product} / ${variant}) ${r.currency_code} ${String(r.amount)} was edited ${new Date(editedMs).toISOString()}, after the deploy: ` +
+          `list it in WHOLE_UNITS_CONFIRM_CENTS if it is in cents, or in WHOLE_UNITS_KEEP if it was typed in whole units`,
+      )
     }
     if (r.price_list_id) blockers.push(`price ${r.id} (${product} / ${variant}) is in price list ${r.price_list_id}: price lists are not handled`)
     const cents = num(r.amount)

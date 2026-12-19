@@ -10,6 +10,7 @@ import {
   type QueryGraph,
 } from '../automations/cart-recovery'
 import { dryRun } from '../automations/config'
+import { readWholeUnitsSince } from '../lib/whole-units-gate'
 import { getCartRecoveryStore } from '../automations/runtime'
 
 /**
@@ -54,8 +55,8 @@ export default async function cartUpdatedHandler({
     const cart = await loadCart(query, cartId)
     const completed = Boolean(cart?.completed_at)
 
-    // Not recoverable: gone, already ordered, no address to write to, or empty.
-    if (!isRecoverable(cart)) {
+    // Not recoverable: gone, already ordered, no address to write to, empty, or priced in cents.
+    if (!isRecoverable(cart, await readWholeUnitsSince(container))) {
       queuedCarts.delete(cartId)
       // Close an open sequence now rather than at its next send (the route re-checks either way).
       if (mode === 'code' && completed && !dryRun()) {

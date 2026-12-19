@@ -1,4 +1,5 @@
 import { defineMiddlewares } from "@medusajs/medusa"
+import { wholeUnitsCompleteGate } from "../lib/whole-units-gate"
 
 export default defineMiddlewares({
   routes: [
@@ -12,6 +13,16 @@ export default defineMiddlewares({
         (req: any, _res: any, next: any) => {
           req.app.set("trust proxy", 1)
           next()
+        },
+      ],
+    },
+    {
+      // No order from a cart priced in cents (Dec 2026 switch to whole units).
+      matcher: "/store/carts/:id/complete",
+      method: ["POST"],
+      middlewares: [
+        (req: any, res: any, next: any) => {
+          void wholeUnitsCompleteGate(req, res, next)
         },
       ],
     },

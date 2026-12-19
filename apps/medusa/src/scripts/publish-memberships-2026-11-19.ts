@@ -29,6 +29,7 @@ import type { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { trainingLevelsOnSale } from "@suzanne/integrations"
+import { assertWholeUnitsShop } from "../lib/whole-units-gate"
 import { HELD_BACK, planPublish, publishTiers, SELLABLE_TIERS, TRAINING_HELD, type MembershipRow } from "./lib/membership-publish-plan"
 
 type Query = {
@@ -55,6 +56,8 @@ const PRODUCT_FIELDS = [
 ]
 
 export default async function publishMemberships({ container }: ExecArgs): Promise<void> {
+  // Writes prices in whole units: never into a shop still in cents.
+  await assertWholeUnitsShop(container, "publish-memberships")
   const dryRun = process.env.DRY_RUN !== "false"
   const only = (process.env.ONLY ?? "").trim()
   // KI133: the training levels only with MEMBERSHIP_TRAINING_LEVELS=on, the same switch the cart reads.

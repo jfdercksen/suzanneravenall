@@ -97,6 +97,21 @@ describe('InvoiceDocument - VAT off (default: not VAT registered)', () => {
     expect(text).toContain('TOTAL')
     expect(text).toContain('R 2,500.00')
   })
+
+  it('shows a fractional discount so the lines add up to the total (review, 19 Dec 2026)', () => {
+    // 17.50 less 15% = 2.625 off, total 14.875: the total rounds to 14.88, so the discount shows 2.62.
+    const { text } = renderText({
+      ...order,
+      currency_code: 'usd',
+      items: [{ id: 'i1', title: 'Coaching App', variant_title: 'Once-off', quantity: 1, unit_price: 17.5 }],
+      subtotal: 17.5,
+      discount_total: 2.625,
+      total: 14.875,
+    })
+    expect(text).toMatch(/-\$\s?2\.62/)
+    expect(text).toMatch(/\$\s?14\.88/)
+    expect(text).not.toMatch(/2\.63/)
+  })
 })
 
 describe('InvoiceDocument - VAT on (COMPANY_VAT_NUMBER set)', () => {

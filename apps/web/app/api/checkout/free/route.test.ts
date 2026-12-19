@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { POST } from './route'
+import { resetShopStatusCache } from '@/lib/cart/whole-units'
+
+vi.mock('@/lib/log', () => ({ logError: vi.fn(), logWarn: vi.fn() }))
+
+const SINCE = '2026-12-01T00:00:00.000Z'
 
 const MEDUSA_BASE = 'http://medusa-test:9000'
 const PUBLISHABLE_KEY = 'pk_test_123'
@@ -27,6 +32,7 @@ const BASE_CART = {
   total: 0,
   items: [{ id: 'item_1' }],
   promotions: [{ code: 'FREEBIE' }],
+  created_at: '2026-12-18T09:00:00.000Z',
 }
 
 const ORDER_COMPLETE_RESPONSE = {
@@ -55,6 +61,9 @@ function makeFetchMock({
 }: FetchMockOptions = {}) {
   return vi.fn(async (url: string | URL) => {
     const href = url.toString()
+    if (href.endsWith('/store/shop-status')) {
+      return { ok: true, status: 200, json: async () => ({ whole_units_since: SINCE }) }
+    }
     if (href.includes('/complete')) {
       return {
         ok: completeOk,
@@ -73,6 +82,7 @@ function makeFetchMock({
 describe('POST /api/checkout/free', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetShopStatusCache()
     process.env.MEDUSA_BACKEND_URL = MEDUSA_BASE
     process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY = PUBLISHABLE_KEY
   })
@@ -171,8 +181,8 @@ describe('POST /api/checkout/free', () => {
     vi.stubGlobal('fetch', fetchMock)
     await POST(makeRequest({ cartId: 'cart_1' }) as never)
 
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    const [completeUrl, completeInit] = fetchMock.mock.calls[1] as unknown as [string, RequestInit]
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    const [completeUrl, completeInit] = fetchMock.mock.calls[2] as unknown as [string, RequestInit]
     expect(completeUrl).toBe(`${MEDUSA_BASE}/store/carts/cart_1/complete`)
     expect(completeInit.method).toBe('POST')
     const headers = completeInit.headers as Record<string, string>
@@ -195,6 +205,15 @@ describe('POST /api/checkout/free', () => {
     )
     const res = await POST(makeRequest({ cartId: 'cart_1' }) as never)
     expect(res.status).toBe(502)
+  })
+
+  it('refuses a zero-total cart started before the whole-units marker with 409 staleCart, and never completes it', async () => {
+    const fetchMock = makeFetchMock({ cart: { ...BASE_CART, created_at: '2026-11-20T08:00:00Z' } })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeRequest({ cartId: 'cart_1' }) as never)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ staleCart: true })
+    expect(fetchMock.mock.calls.some(([u]) => u.toString().includes('/complete'))).toBe(false)
   })
 
   it('returns 500 when fetch throws a network error', async () => {

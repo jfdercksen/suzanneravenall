@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { logError, logWarn } from '@/lib/log'
 import { payfastSignature } from '@/lib/payfast-signature'
 import { toMinor } from '@/lib/money'
+import { alertPaymentOnCentsCart, paidCartPredatesWholeUnits } from '@/lib/cart/whole-units'
 
 // PayFast's published ITN source ranges (developers.payfast.co.za, "Confirm
 // payment", step 2: valid hosts / IP ranges). Sandbox ITNs come from the same
@@ -90,6 +91,8 @@ interface StoreCart {
   id: string
   total: number
   currency_code?: string | null
+  created_at?: string | null
+  completed_at?: string | null
 }
 
 // Loads the cart so the ITN amount can be compared with what Medusa says the
@@ -317,6 +320,14 @@ export async function POST(req: NextRequest) {
         received: receivedCents,
         pfPaymentId,
       })
+    } else if (!cart.completed_at && (await paidCartPredatesWholeUnits(cart)) === true) {
+      // Paid for a cart priced in cents (begun before the switch to whole
+      // units): it never becomes an order (Medusa refuses it too); staff refund it.
+      // An unreadable status (null) carries on to the amount check on purpose:
+      // Medusa's complete route applies the same rule itself and fails closed
+      // (lib/whole-units-gate.ts), so a real whole-units order is not lost to a
+      // passing network fault here.
+      alertPaymentOnCentsCart('PayFast', { cartId, pfPaymentId, received: receivedCents })
     } else if (
       // Cents on both sides: the cart total is whole rand, PayFast sends "1660.00".
       receivedCents !== toMinor(cart.total) ||

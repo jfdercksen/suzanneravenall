@@ -27,6 +27,7 @@
 
 import * as fs from "fs"
 import * as path from "path"
+import { wholeUnitsSinceOf } from "@suzanne/integrations"
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -1338,6 +1339,16 @@ async function migrate(): Promise<void> {
     const message = err instanceof Error ? err.message : String(err)
     log(`Warning: Medusa connection issue (${message}) — collection IDs will be null`)
     log("Continuing with offline mode")
+  }
+
+  // Prices here are whole units (shopPrice): never written into a shop still in
+  // cents. Checked outside the try above, so it stops the run instead of
+  // falling back to offline mode.
+  if (token && !DRY_RUN) {
+    const { stores } = await medusaRequest<{ stores: Array<{ metadata?: Record<string, unknown> | null }> }>("/admin/stores", {}, token)
+    if (wholeUnitsSinceOf(stores[0]?.metadata) === null) {
+      throw new Error("This shop's prices are still in cents (no whole_units_since marker): run whole-units-2026-12-19.ts first.")
+    }
   }
 
   // ── Build redirect map ──────────────────────────────────────────────────────

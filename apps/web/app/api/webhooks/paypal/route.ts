@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { logError, logWarn } from '@/lib/log'
 import { compareCapture, loadCart, medusaBase, medusaHeaders, openCapturedSession } from '@/lib/paypal'
+import { alertPaymentOnCentsCart, paidCartPredatesWholeUnits } from '@/lib/cart/whole-units'
 
 interface PayPalWebhookHeaders {
   transmissionId: string
@@ -284,6 +285,22 @@ export async function POST(req: NextRequest) {
         })
         return new NextResponse('Cart unavailable', { status: 500 })
       } else {
+        // Paid for a cart priced in cents (begun before the switch to whole
+        // units): it never becomes an order; staff refund it. Answered 200, a
+        // retry cannot fix it. An unreadable shop status is retried.
+        if (!cart.completed_at) {
+          const centsCart = await paidCartPredatesWholeUnits(cart)
+          if (centsCart === null) return new NextResponse('Shop status unavailable', { status: 500 })
+          if (centsCart) {
+            alertPaymentOnCentsCart('PayPal', {
+              cartId,
+              captureId,
+              received: captured?.value ?? null,
+              currency: captured?.currency_code ?? null,
+            })
+            return new NextResponse('OK', { status: 200 })
+          }
+        }
         const check = compareCapture(cart, captured)
         if (!check.ok) {
           logError('[PayPal Webhook] Amount mismatch, not completing cart', undefined, {

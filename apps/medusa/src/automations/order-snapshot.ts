@@ -48,6 +48,9 @@ export function buildOrderSnapshot(order: unknown, receivedAt: Date = new Date()
     id: full.id,
     display_id: full.display_id ?? null,
     total: full.total ?? null,
+    // Vtiger adds only rand orders to the rand spend; without the currency a
+    // dollar order would be counted as rand.
+    currency_code: full.currency_code ?? null,
     created_at: full.created_at ?? receivedAt.toISOString(),
     email: full.email ?? null,
     customer: {

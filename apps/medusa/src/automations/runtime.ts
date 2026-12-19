@@ -7,6 +7,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 // The path Medusa itself resolves, so the workflow is composed once (KI089).
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows"
 import {
+  cartPredatesWholeUnits,
   createStaffAlerter,
   sendSentryEvent,
   fetchWithRetry,
@@ -16,7 +17,7 @@ import {
   type Logger,
   type StaffAlerter,
 } from "@suzanne/integrations"
-import { AutomationQueue } from "../modules/automations/queue"
+import { AutomationQueue, PermanentError } from "../modules/automations/queue"
 import { PgJobStore, type RawSql } from "../modules/automations/pg-store"
 import { MemoryJobStore } from "../modules/automations/memory-store"
 import { PgCartRecoveryStore, type CartRecoveryStore } from "../modules/automations/cart-recovery-store"
@@ -27,6 +28,7 @@ import {
   type QueryGraph,
 } from "./cart-recovery"
 import { dryRun, modeFor } from "./config"
+import { readWholeUnitsSince } from "../lib/whole-units-gate"
 import { mergeOrderMetadata, sageInvoiceHandler, type SageDeps } from "./sage"
 import { SageClient } from "../modules/sage/client"
 import { sageConfigFromEnv } from "../modules/sage/config"
@@ -124,6 +126,7 @@ function cartRecoveryHandler(container: Resolver) {
   return cartRecoveryEmailHandler({
     store: () => getCartRecoveryStore(container),
     loadCart: (cartId) => loadCart(container.resolve<QueryGraph>(ContainerRegistrationKeys.QUERY), cartId),
+    wholeUnitsSince: () => readWholeUnitsSince(container),
     sendReminder: (body) => sendCartReminderViaWeb(body),
     logger,
   })
@@ -149,6 +152,16 @@ export function reconcileDeps(container: Resolver): ReconcileDeps {
       return order ? { id: order.id, status: order.status, total: toAmount(order.total), currencyCode: order.currency_code } : null
     },
     completeCart: async (cartId) => {
+      // The same rule as the store API's complete route (lib/whole-units-gate.ts):
+      // a cart priced in cents never becomes an order; the job dies and staff are alerted.
+      const query = container.resolve<QueryGraph>(ContainerRegistrationKeys.QUERY)
+      const { data } = await query.graph({ entity: "cart", fields: ["id", "created_at"], filters: { id: cartId } })
+      const created = (data[0] as { created_at?: string | Date | null } | undefined)?.created_at ?? null
+      if (cartPredatesWholeUnits(created, await readWholeUnitsSince(container))) {
+        throw new PermanentError(
+          `cart ${cartId} is priced in cents (made before the switch to whole units, or the shop is not converted): no order placed; refund the payment in the gateway portal`,
+        )
+      }
       await completeCartWorkflow(container as never).run({ input: { id: cartId } })
     },
     authorizeSession: async (sessionId) => {

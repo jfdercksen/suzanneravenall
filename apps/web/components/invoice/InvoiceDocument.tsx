@@ -299,6 +299,14 @@ export default function InvoiceDocument({ order }: Props) {
     'Customer'
 
   const discountTotal = order.discount_total ?? 0
+  // Without a VAT breakdown the invoice shows lines, discount and total only,
+  // so they must add up to the cent: a fractional discount (17.50 less 15% is
+  // 2.625) rounds the other way from the total (14.875 -> 14.88). Within one
+  // cent of Medusa's figure, the discount shown is lines minus total.
+  const lineSum = fromMinor(toMinor(order.subtotal ?? 0))
+  const derivedDiscount = fromMinor(toMinor(lineSum) - toMinor(order.total ?? 0))
+  const shownDiscount =
+    discountTotal > 0 && Math.abs(toMinor(derivedDiscount) - toMinor(discountTotal)) <= 1 ? derivedDiscount : discountTotal
 
   const countryDisplay = order.billing_address?.country_code?.toUpperCase() ?? ''
 
@@ -468,7 +476,7 @@ export default function InvoiceDocument({ order }: Props) {
                 {discountTotal > 0 ? (
                   <View style={s.totalRow}>
                     <Text style={s.totalLabel}>Voucher / discount</Text>
-                    <Text style={s.totalVal}>-{moneyFormat(discountTotal, order.currency_code)}</Text>
+                    <Text style={s.totalVal}>-{moneyFormat(shownDiscount, order.currency_code)}</Text>
                   </View>
                 ) : null}
                 <View style={s.totalRowFinal}>

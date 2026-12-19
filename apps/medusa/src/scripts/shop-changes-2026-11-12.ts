@@ -26,6 +26,7 @@
 import type { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createProductsWorkflow, updateProductVariantsWorkflow } from "@medusajs/medusa/core-flows"
+import { assertWholeUnitsShop } from "../lib/whole-units-gate"
 import {
   LIVE_ONLY_HANDLES,
   parseRestore,
@@ -45,6 +46,8 @@ type Query = {
 }
 
 export default async function shopChanges({ container }: ExecArgs): Promise<void> {
+  // Writes prices in whole units: never into a shop still in cents.
+  await assertWholeUnitsShop(container, "shop-changes")
   const dryRun = process.env.DRY_RUN !== "false"
   const restore = parseRestore(process.env.RESTORE)
   const query = container.resolve(ContainerRegistrationKeys.QUERY) as Query

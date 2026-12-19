@@ -8,7 +8,9 @@ vi.mock('@/lib/log', () => ({
 
 import { logError } from '@/lib/log'
 import { POST } from './route'
+import { resetShopStatusCache } from '@/lib/cart/whole-units'
 
+const SINCE = '2026-12-01T00:00:00.000Z'
 const MEDUSA_BASE = 'http://medusa-test:9000'
 const ORDER_ID = 'ORDER123456789ABCD'
 
@@ -33,7 +35,12 @@ function makeFetchMock({
   // 'full' answers with custom_id; 'minimal' is PayPal's default answer
   // without it; 'already' is the 422 for an order captured on an earlier call.
   captureShape = 'full' as 'full' | 'minimal' | 'already',
+  createdAt = '2026-12-18T09:00:00.000Z' as string | null,
+  since = SINCE as string | null,
+  // How many cart reads succeed before cartOk takes over (Infinity: all follow cartOk).
+  cartReadsOk = 0,
 } = {}) {
+  let cartReads = 0
   const order = (withCustomId: boolean) => ({
     id: ORDER_ID,
     status: 'COMPLETED',
@@ -48,6 +55,9 @@ function makeFetchMock({
   })
   return vi.fn(async (url: string | URL, _init?: RequestInit) => {
     const href = url.toString()
+    if (href.endsWith('/store/shop-status')) {
+      return { ok: true, status: 200, json: async () => ({ whole_units_since: since }) }
+    }
     if (href.endsWith(`/v2/checkout/orders/${ORDER_ID}`)) {
       return { ok: true, status: 200, json: async () => order(true) }
     }
@@ -98,12 +108,20 @@ function makeFetchMock({
         text: async () => '',
       }
     }
+    cartReads += 1
+    const ok = cartReads <= cartReadsOk || cartOk
     return {
-      ok: cartOk,
-      status: cartOk ? 200 : 500,
-      json: async () => ({ cart: { id: 'cart_1', total: cartTotal, currency_code: cartCurrency, completed_at: completedAt } }),
+      ok,
+      status: ok ? 200 : 500,
+      json: async () => ({
+        cart: { id: 'cart_1', total: cartTotal, currency_code: cartCurrency, completed_at: completedAt, created_at: createdAt },
+      }),
     }
   })
+}
+
+function paypalCalls(fetchMock: ReturnType<typeof makeFetchMock>) {
+  return fetchMock.mock.calls.filter(([u]) => u.toString().includes('paypal.com'))
 }
 
 function sessionCalls(fetchMock: ReturnType<typeof makeFetchMock>) {
@@ -117,6 +135,7 @@ function completeCalls(fetchMock: ReturnType<typeof makeFetchMock>) {
 describe('POST /api/checkout/paypal/capture', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetShopStatusCache()
     process.env.MEDUSA_BACKEND_URL = MEDUSA_BASE
     process.env.PAYPAL_CLIENT_ID = 'client'
     process.env.PAYPAL_CLIENT_SECRET = 'secret'
@@ -162,13 +181,56 @@ describe('POST /api/checkout/paypal/capture', () => {
     expect(completeCalls(fetchMock)).toHaveLength(0)
   })
 
-  it('does not complete the cart when the cart cannot be loaded', async () => {
+  it('captures nothing when the cart cannot be loaded before the capture', async () => {
     const fetchMock = makeFetchMock({ cartOk: false })
     vi.stubGlobal('fetch', fetchMock)
     const res = await POST(makeRequest({ orderId: ORDER_ID, cartId: 'cart_1' }) as never)
     expect(res.status).toBe(502)
+    expect(paypalCalls(fetchMock)).toHaveLength(0)
     expect(completeCalls(fetchMock)).toHaveLength(0)
-    expect(logError).toHaveBeenCalled()
+  })
+
+  it('does not complete the cart when the cart cannot be loaded after the capture', async () => {
+    const fetchMock = makeFetchMock({ cartOk: false, cartReadsOk: 1 })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeRequest({ orderId: ORDER_ID, cartId: 'cart_1' }) as never)
+    expect(res.status).toBe(502)
+    expect(completeCalls(fetchMock)).toHaveLength(0)
+    expect(logError).toHaveBeenCalledWith(
+      expect.stringContaining('could not be loaded after capture'),
+      undefined,
+      expect.objectContaining({ cartId: 'cart_1' }),
+    )
+  })
+
+  describe('whole-units gate', () => {
+    it('refuses a cart started before the marker with 409 staleCart and calls PayPal not at all', async () => {
+      const fetchMock = makeFetchMock({ createdAt: '2026-11-20T08:00:00Z' })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeRequest({ orderId: ORDER_ID, cartId: 'cart_1' }) as never)
+      expect(res.status).toBe(409)
+      expect(await res.json()).toMatchObject({ staleCart: true })
+      expect(paypalCalls(fetchMock)).toHaveLength(0)
+      expect(completeCalls(fetchMock)).toHaveLength(0)
+    })
+
+    it('refuses with 503 shopClosed, and captures nothing, while the shop is not converted', async () => {
+      const fetchMock = makeFetchMock({ since: null })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeRequest({ orderId: ORDER_ID, cartId: 'cart_1' }) as never)
+      expect(res.status).toBe(503)
+      expect(await res.json()).toMatchObject({ shopClosed: true })
+      expect(paypalCalls(fetchMock)).toHaveLength(0)
+    })
+
+    it('skips the gate for a completed cart (a reload after the order was placed)', async () => {
+      const fetchMock = makeFetchMock({ completedAt: '2026-12-18T10:00:00Z', createdAt: '2026-11-20T08:00:00Z' })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeRequest({ orderId: ORDER_ID, cartId: 'cart_1' }) as never)
+      expect(res.status).toBe(200)
+      expect(fetchMock.mock.calls.some(([u]) => u.toString().endsWith('/store/shop-status'))).toBe(false)
+      expect(completeCalls(fetchMock)).toHaveLength(0)
+    })
   })
 
   it('rejects a capture whose custom_id is a different cart', async () => {

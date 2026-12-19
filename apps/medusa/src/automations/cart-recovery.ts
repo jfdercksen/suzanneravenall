@@ -21,6 +21,7 @@
 import { randomUUID } from "node:crypto"
 import {
   automationMode,
+  cartPredatesWholeUnits,
   fetchWithRetry,
   IntegrationError,
   maskEmail,
@@ -184,22 +185,18 @@ export function cartPayload(cart: CartSnapshot, env: Record<string, string | und
 }
 
 /**
- * True for a cart made before the switch to whole units (WHOLE_UNITS_SINCE, an
- * ISO time set in the switch-over window). Its line prices were copied in
- * cents when the items were added, so a reminder would quote R166,000 for a
- * R1,660 programme: such a cart is never chased. Unset = no cut-off.
+ * True for a cart priced in cents: made before the switch to whole units, or
+ * any cart while the shop is not converted (sinceMs null; the time comes from
+ * the store marker, lib/whole-units-gate.ts). A reminder would quote R166,000
+ * for a R1,660 programme, so such a cart is never chased.
  */
-export function predatesWholeUnits(cart: CartSnapshot, env: Record<string, string | undefined> = process.env): boolean {
-  const since = Date.parse((env.WHOLE_UNITS_SINCE ?? "").trim())
-  if (!Number.isFinite(since)) return false
-  const created = cart.created_at ? new Date(cart.created_at).getTime() : NaN
-  // No creation time on a cart read after the cut-off was set: treat it as old, never mail a wrong price.
-  return !Number.isFinite(created) || created < since
+export function predatesWholeUnits(cart: CartSnapshot, sinceMs: number | null): boolean {
+  return cartPredatesWholeUnits(cart.created_at ?? null, sinceMs)
 }
 
-/** Worth a reminder sequence: has an address to write to, is not ordered, is not empty, is not from before whole units. */
-export function isRecoverable(cart: CartSnapshot | null, env: Record<string, string | undefined> = process.env): cart is CartSnapshot {
-  return !!cart && !cart.completed_at && !!cart.email && (cart.items?.length ?? 0) > 0 && !predatesWholeUnits(cart, env)
+/** Worth a reminder sequence: has an address to write to, is not ordered, is not empty, is not priced in cents. */
+export function isRecoverable(cart: CartSnapshot | null, sinceMs: number | null): cart is CartSnapshot {
+  return !!cart && !cart.completed_at && !!cart.email && (cart.items?.length ?? 0) > 0 && !predatesWholeUnits(cart, sinceMs)
 }
 
 // ---------------------------------------------------------------------------
@@ -301,6 +298,8 @@ export type ReminderSendResult = { sent: true; emailId?: string } | { sent: fals
 export type CartRecoveryDeps = {
   store: () => CartRecoveryStore
   loadCart: (cartId: string) => Promise<CartSnapshot | null>
+  /** The whole-units conversion time from the store marker, null while not converted; a failed read throws (the outbox retries). */
+  wholeUnitsSince: () => Promise<number | null>
   sendReminder: (body: ReturnType<typeof cartPayload> & { template: Template }) => Promise<ReminderSendResult>
   delays?: () => [number, number, number]
   now?: () => Date
@@ -341,7 +340,7 @@ export function cartRecoveryEmailHandler(deps: CartRecoveryDeps): AutomationHand
         await store.finish(cartId, "stopped", "cart_empty")
         return { result: { skipped: "cart_empty" } }
       }
-      if (predatesWholeUnits(cart)) {
+      if (predatesWholeUnits(cart, await deps.wholeUnitsSince())) {
         await store.finish(cartId, "stopped", "predates_whole_units")
         return { result: { skipped: "predates_whole_units" } }
       }

@@ -124,7 +124,9 @@ describe('membership publish plan (KI071 switch-on)', () => {
 function fakeQuery(rows: MembershipRow[], defaultChannel: string | null = SC) {
   return {
     graph: async ({ entity }: { entity: string }): Promise<{ data: unknown[] }> =>
-      entity === 'store' ? { data: [{ id: 'store', default_sales_channel_id: defaultChannel }] } : { data: rows },
+      entity === 'store'
+        ? { data: [{ id: 'store', default_sales_channel_id: defaultChannel, metadata: { whole_units_since: '2026-12-20T06:00:00.000Z' } }] }
+        : { data: rows },
   }
 }
 const exec = (rows: MembershipRow[]) =>

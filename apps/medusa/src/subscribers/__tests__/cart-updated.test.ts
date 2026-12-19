@@ -12,6 +12,7 @@ import { CART_FIELDS } from '../../automations/cart-recovery'
 const openCart = {
   id: 'cart_1',
   email: 'johan+k04@aiautomations.co.za',
+  created_at: '2026-12-21T09:00:00Z',
   completed_at: null,
   currency_code: 'zar',
   total: 9900,
@@ -19,8 +20,13 @@ const openCart = {
   items: [{ id: 'li_1', title: 'Coaching', quantity: 1, unit_price: 9900 }],
 }
 
-function container(cart: Record<string, unknown> | null = openCart) {
-  const graph = vi.fn(async () => ({ data: cart ? [cart] : [] }))
+/** The store marker of the whole-units conversion; null = shop not converted. */
+const CONVERTED = { whole_units_since: '2026-12-20T06:00:00.000Z' }
+
+function container(cart: Record<string, unknown> | null = openCart, storeMetadata: Record<string, unknown> | null = CONVERTED) {
+  const graph = vi.fn(async ({ entity }: { entity: string }) =>
+    entity === 'store' ? { data: [{ id: 'store_1', metadata: storeMetadata }] } : { data: cart ? [cart] : [] },
+  )
   return { graph, resolve: (key: string) => (key === 'query' ? { graph } : undefined) }
 }
 
@@ -74,6 +80,12 @@ describe('cart-updated subscriber', () => {
       await run(container({ ...openCart, items: [] }), 'cart_b')
       await run(container({ ...openCart, completed_at: '2026-10-20T10:00:00Z' }), 'cart_c')
       await run(container(null), 'cart_d')
+      expect((store.current as MemoryCartRecoveryStore).rows.size).toBe(0)
+    })
+
+    it('never starts reminders for a cart priced in cents (before the conversion, or the shop not converted)', async () => {
+      await run(container({ ...openCart, created_at: '2026-12-19T09:00:00Z' }), 'cart_old')
+      await run(container(openCart, {}), 'cart_unconverted')
       expect((store.current as MemoryCartRecoveryStore).rows.size).toBe(0)
     })
 

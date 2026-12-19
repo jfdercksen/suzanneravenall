@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { POST } from './route'
+import { resetShopStatusCache } from '@/lib/cart/whole-units'
+
+vi.mock('@/lib/log', () => ({ logError: vi.fn(), logWarn: vi.fn() }))
 
 const MEDUSA_BASE = 'http://medusa-test:9000'
 const PUBLISHABLE_KEY = 'pk_test_123'
@@ -20,6 +23,7 @@ const BASE_CART = {
   currency_code: 'zar',
   items: [{ id: 'item_1' }],
   completed_at: null,
+  created_at: '2026-12-18T09:00:00.000Z',
 }
 
 const BASE_BODY = {
@@ -30,21 +34,35 @@ const BASE_BODY = {
   cartId: 'cart_1',
 }
 
+const SINCE = '2026-12-01T00:00:00.000Z'
+
 function makeFetchMock({
   cart = BASE_CART as Record<string, unknown>,
   cartStatus = 200,
   cartOk = true,
+  since = SINCE as string | null,
+  statusCode = 200,
 } = {}) {
-  return vi.fn(async () => ({
-    ok: cartOk,
-    status: cartStatus,
-    json: async () => ({ cart }),
-  }))
+  return vi.fn(async (url: string) => {
+    if (String(url).endsWith('/store/shop-status')) {
+      return {
+        ok: statusCode >= 200 && statusCode < 300,
+        status: statusCode,
+        json: async () => ({ whole_units_since: since }),
+      }
+    }
+    return {
+      ok: cartOk,
+      status: cartStatus,
+      json: async () => ({ cart }),
+    }
+  })
 }
 
 describe('POST /api/checkout/payfast', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetShopStatusCache()
     process.env.MEDUSA_BACKEND_URL = MEDUSA_BASE
     process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY = PUBLISHABLE_KEY
     process.env.PAYFAST_MERCHANT_ID = '10000100'
@@ -133,26 +151,43 @@ describe('POST /api/checkout/payfast', () => {
     expect(res.status).toBe(400)
   })
 
-  it('refuses with 409 staleCart, and signs nothing, for a cart started before WHOLE_UNITS_SINCE', async () => {
-    const previous = process.env.WHOLE_UNITS_SINCE
-    process.env.WHOLE_UNITS_SINCE = '2026-12-15T00:00:00Z'
-    try {
-      const fetchMock = makeFetchMock({
-        cart: { ...BASE_CART, total: 199500, created_at: '2026-12-10T08:00:00Z' },
-      })
-      vi.stubGlobal('fetch', fetchMock)
-      const res = await POST(makeRequest(BASE_BODY) as never)
-      expect(res.status).toBe(409)
-      const data = (await res.json()) as Record<string, unknown>
-      expect(data).toMatchObject({ staleCart: true })
-      expect(data.params).toBeUndefined()
-      // Only the Medusa cart read; nothing else is called.
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      const [url] = fetchMock.mock.calls[0] as unknown as [string]
-      expect(url).toBe(`${MEDUSA_BASE}/store/carts/cart_1`)
-    } finally {
-      if (previous === undefined) delete process.env.WHOLE_UNITS_SINCE
-      else process.env.WHOLE_UNITS_SINCE = previous
-    }
+  it('refuses with 409 staleCart, and signs nothing, for a cart started before the whole-units marker', async () => {
+    const fetchMock = makeFetchMock({
+      cart: { ...BASE_CART, total: 199500, created_at: '2026-11-20T08:00:00Z' },
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(409)
+    const data = (await res.json()) as Record<string, unknown>
+    expect(data).toMatchObject({ staleCart: true })
+    expect(data.params).toBeUndefined()
+    // Only the Medusa cart read and the shop-status read.
+    const urls = fetchMock.mock.calls.map((c) => String((c as unknown[])[0]))
+    expect(urls).toEqual([`${MEDUSA_BASE}/store/carts/cart_1`, `${MEDUSA_BASE}/store/shop-status`])
+  })
+
+  it('refuses with 409 staleCart for a cart with no created_at', async () => {
+    const { created_at: _omit, ...noDate } = BASE_CART
+    void _omit
+    vi.stubGlobal('fetch', makeFetchMock({ cart: noDate }))
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ staleCart: true })
+  })
+
+  it('returns 503 shopClosed, and signs nothing, while the shop is not converted', async () => {
+    vi.stubGlobal('fetch', makeFetchMock({ since: null }))
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(503)
+    const data = (await res.json()) as Record<string, unknown>
+    expect(data).toMatchObject({ shopClosed: true })
+    expect(data.params).toBeUndefined()
+  })
+
+  it('returns 503 shopClosed when the shop status cannot be read', async () => {
+    vi.stubGlobal('fetch', makeFetchMock({ statusCode: 500 }))
+    const res = await POST(makeRequest(BASE_BODY) as never)
+    expect(res.status).toBe(503)
+    expect(await res.json()).toMatchObject({ shopClosed: true })
   })
 })

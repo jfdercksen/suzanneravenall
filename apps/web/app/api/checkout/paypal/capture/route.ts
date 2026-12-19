@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { logError } from '@/lib/log'
+import { checkoutRefusal } from '@/lib/cart/whole-units'
 import { compareCapture, loadCart, medusaBase, medusaHeaders, openCapturedSession } from '@/lib/paypal'
 
 interface CaptureRequest {
@@ -97,6 +98,19 @@ export async function POST(req: NextRequest) {
 
   const isSandbox = process.env.PAYPAL_SANDBOX === 'true'
   const apiBase = isSandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com'
+
+  // Before any money moves: no capture for a cart priced in cents (made before
+  // the switch to whole units, or the shop not converted yet). The PayPal order
+  // is left uncaptured, so the buyer is not charged. A completed cart passes:
+  // that is a reload after the order was placed.
+  const before = await loadCart(cartId)
+  if (!before) {
+    return NextResponse.json({ error: 'Could not load cart' }, { status: 502 })
+  }
+  if (!before.completed_at) {
+    const refusal = await checkoutRefusal(before)
+    if (refusal) return NextResponse.json(refusal.body, { status: refusal.status })
+  }
 
   try {
     const token = await getAccessToken(apiBase, clientId, clientSecret)

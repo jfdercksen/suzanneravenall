@@ -9,6 +9,8 @@
  * All requests go through the Medusa Admin API (JWT-authenticated).
  */
 
+import { WHOLE_UNITS_MARKER, wholeUnitsSinceOf } from "@suzanne/integrations"
+
 const BASE_URL = process.env.MEDUSA_URL || "http://localhost:9000"
 const ADMIN_EMAIL =
   process.env.MEDUSA_ADMIN_EMAIL || "admin@suzanneravenall.com"
@@ -579,6 +581,42 @@ async function ensureProducts(
   }
 }
 
+// ── Whole units (Dec 2026) ───────────────────────────────────────────────────
+
+/**
+ * Every price here is in whole units. A shop still in cents (products but no
+ * whole_units_since marker) is refused: these prices would end up 100 times
+ * too low once its conversion runs. An empty shop is marked as whole units,
+ * so its checkout (which reads the marker) opens.
+ */
+async function ensureWholeUnitsStore(token: string): Promise<void> {
+  const { stores } = await request<{ stores: Array<{ id: string; metadata?: Record<string, unknown> | null }> }>(
+    "/admin/stores",
+    {},
+    token
+  )
+  const store = stores[0]
+  if (!store) throw new Error("No store found.")
+  if (wholeUnitsSinceOf(store.metadata) !== null) return
+
+  const { count } = await request<{ count: number }>("/admin/products?limit=1&fields=id", {}, token)
+  if (count > 0) {
+    throw new Error(
+      "This shop's prices are still in cents (no whole_units_since marker). The seed writes whole units: " +
+        "run whole-units-2026-12-19.ts first."
+    )
+  }
+  await request(
+    `/admin/stores/${store.id}`,
+    {
+      method: "POST",
+      body: JSON.stringify({ metadata: { ...(store.metadata ?? {}), [WHOLE_UNITS_MARKER]: new Date().toISOString() } }),
+    },
+    token
+  )
+  console.log("  Empty shop marked as whole units.")
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function seed(): Promise<void> {
@@ -589,6 +627,9 @@ async function seed(): Promise<void> {
   }
 
   const token = await authenticate()
+
+  console.log("\nChecking the shop is in whole units…")
+  await ensureWholeUnitsStore(token)
 
   // ── Regions ────────────────────────────────────────────────────────────────
   console.log("\nSeeding regions…")

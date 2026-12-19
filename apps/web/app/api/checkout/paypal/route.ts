@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { logError } from '@/lib/log'
 import { moneyString, toMinor } from '@/lib/money'
-import { cartPredatesWholeUnits, STALE_CART_MESSAGE } from '@/lib/cart/whole-units'
+import { checkoutRefusal } from '@/lib/cart/whole-units'
 import { cartUrl, isPayPalCurrency, medusaHeaders, type StoreCart } from '@/lib/paypal'
 
 // Creates the PayPal order for a cart. The amount and currency are read from
@@ -98,10 +98,10 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     )
   }
-  // A cart started while prices were still in cents would charge 100 times over.
-  if (cartPredatesWholeUnits(cart)) {
-    return NextResponse.json({ error: STALE_CART_MESSAGE, staleCart: true }, { status: 409 })
-  }
+  // Closed until the prices are in whole units; a cart started while they were
+  // still in cents would charge 100 times over.
+  const refusal = await checkoutRefusal(cart)
+  if (refusal) return NextResponse.json(refusal.body, { status: refusal.status })
   // The cart total is whole units of its currency (230 = $230.00).
   const totalCents = toMinor(cart.total)
   if (totalCents <= 0) {

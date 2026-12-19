@@ -8,7 +8,9 @@ vi.mock('@/lib/log', () => ({
 import { logError } from '@/lib/log'
 import { POST } from './route'
 import { payfastSignature } from '@/lib/payfast-signature'
+import { resetShopStatusCache } from '@/lib/cart/whole-units'
 
+const SINCE = '2026-12-01T00:00:00.000Z'
 const MEDUSA_BASE = 'http://medusa-test:9000'
 const PASSPHRASE = 'test-passphrase'
 
@@ -43,9 +45,18 @@ interface FakeResponse {
   text?: () => Promise<string>
 }
 
-function makeFetchMock({ cartTotal = 1995, cartOk = true, sessionOk = true } = {}) {
+function makeFetchMock({
+  cartTotal = 1995,
+  cartOk = true,
+  sessionOk = true,
+  createdAt = '2026-12-18T09:00:00.000Z' as string | null,
+  since = SINCE as string | null,
+} = {}) {
   return vi.fn(async (url: string | URL, _init?: RequestInit): Promise<FakeResponse> => {
     const href = url.toString()
+    if (href.endsWith('/store/shop-status')) {
+      return { ok: true, status: 200, json: async () => ({ whole_units_since: since }) }
+    }
     if (href.endsWith('/payment-sessions')) {
       return { ok: sessionOk, status: sessionOk ? 200 : 400, json: async () => ({}), text: async () => 'no' }
     }
@@ -66,7 +77,7 @@ function makeFetchMock({ cartTotal = 1995, cartOk = true, sessionOk = true } = {
     return {
       ok: cartOk,
       status: cartOk ? 200 : 500,
-      json: async () => ({ cart: { id: 'cart_1', total: cartTotal, currency_code: 'zar' } }),
+      json: async () => ({ cart: { id: 'cart_1', total: cartTotal, currency_code: 'zar', created_at: createdAt } }),
     }
   })
 }
@@ -78,6 +89,7 @@ function completeCalls(fetchMock: ReturnType<typeof makeFetchMock>) {
 describe('POST /api/webhooks/payfast', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetShopStatusCache()
     process.env.MEDUSA_BACKEND_URL = MEDUSA_BASE
     process.env.PAYFAST_PASSPHRASE = PASSPHRASE
   })
@@ -130,6 +142,29 @@ describe('POST /api/webhooks/payfast', () => {
     const res = await POST(makeItn('1995.00') as never)
     expect(res.status).toBe(200)
     expect(completeCalls(fetchMock)).toHaveLength(0)
+  })
+
+  it('places no order, and alerts staff, for a COMPLETE ITN on a cart started before the whole-units marker', async () => {
+    const fetchMock = makeFetchMock({ createdAt: '2026-11-20T08:00:00Z' })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeItn('1995.00') as never)
+    expect(res.status).toBe(200)
+    expect(completeCalls(fetchMock)).toHaveLength(0)
+    expect(fetchMock.mock.calls.some(([u]) => u.toString().endsWith('/payment-sessions'))).toBe(false)
+    expect(logError).toHaveBeenCalledWith(
+      expect.stringContaining('NO ORDER PLACED'),
+      undefined,
+      expect.objectContaining({ cartId: 'cart_1', pfPaymentId: '123456', received: 199500 }),
+    )
+  })
+
+  it('places no order for a COMPLETE ITN while the shop is not converted', async () => {
+    const fetchMock = makeFetchMock({ since: null })
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await POST(makeItn('1995.00') as never)
+    expect(res.status).toBe(200)
+    expect(completeCalls(fetchMock)).toHaveLength(0)
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining('NO ORDER PLACED'), undefined, expect.anything())
   })
 
   it('does not load or complete anything for a non-COMPLETE status', async () => {
