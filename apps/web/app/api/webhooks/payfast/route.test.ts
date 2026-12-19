@@ -43,7 +43,7 @@ interface FakeResponse {
   text?: () => Promise<string>
 }
 
-function makeFetchMock({ cartTotal = 199500, cartOk = true, sessionOk = true } = {}) {
+function makeFetchMock({ cartTotal = 1995, cartOk = true, sessionOk = true } = {}) {
   return vi.fn(async (url: string | URL, _init?: RequestInit): Promise<FakeResponse> => {
     const href = url.toString()
     if (href.endsWith('/payment-sessions')) {

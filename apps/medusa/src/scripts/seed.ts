@@ -368,7 +368,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 150000 }],
+          prices: [{ currency_code: "zar", amount: 1500 }],
         },
       ],
     },
@@ -382,7 +382,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 350000 }],
+          prices: [{ currency_code: "zar", amount: 3500 }],
         },
       ],
     },
@@ -396,7 +396,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 480000 }],
+          prices: [{ currency_code: "zar", amount: 4800 }],
         },
       ],
     },
@@ -412,7 +412,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 1800000 }],
+          prices: [{ currency_code: "zar", amount: 18000 }],
         },
       ],
     },
@@ -426,7 +426,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 1200000 }],
+          prices: [{ currency_code: "zar", amount: 12000 }],
         },
       ],
     },
@@ -440,7 +440,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 950000 }],
+          prices: [{ currency_code: "zar", amount: 9500 }],
         },
       ],
     },
@@ -456,7 +456,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 4500000 }],
+          prices: [{ currency_code: "zar", amount: 45000 }],
         },
       ],
     },
@@ -470,7 +470,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 2800000 }],
+          prices: [{ currency_code: "zar", amount: 28000 }],
         },
       ],
     },
@@ -484,7 +484,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 9500000 }],
+          prices: [{ currency_code: "zar", amount: 95000 }],
         },
       ],
     },
@@ -500,7 +500,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 3500000 }],
+          prices: [{ currency_code: "zar", amount: 35000 }],
         },
       ],
     },
@@ -514,7 +514,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 2200000 }],
+          prices: [{ currency_code: "zar", amount: 22000 }],
         },
       ],
     },
@@ -528,7 +528,7 @@ async function ensureProducts(
       variants: [
         {
           title: "Default",
-          prices: [{ currency_code: "zar", amount: 5500000 }],
+          prices: [{ currency_code: "zar", amount: 55000 }],
         },
       ],
     },
@@ -606,8 +606,8 @@ async function seed(): Promise<void> {
   await ensureShippingOption(token, saRegion.id, "Digital Delivery", 0)
   await ensureShippingOption(token, intlRegion.id, "Digital Delivery", 0)
 
-  // Physical delivery only in SA — R150 (stored in smallest currency unit: cents)
-  await ensureShippingOption(token, saRegion.id, "Physical Delivery SA", 15000)
+  // Physical delivery only in SA: R150 (whole rand)
+  await ensureShippingOption(token, saRegion.id, "Physical Delivery SA", 150)
 
   // ── Collections ────────────────────────────────────────────────────────────
   console.log("\nSeeding product collections…")

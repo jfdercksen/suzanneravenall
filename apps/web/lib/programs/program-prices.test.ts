@@ -40,9 +40,9 @@ describe('programPriceTexts', () => {
 
   it('takes the dollar price from the Medusa variant whose rand amount is the programme price', () => {
     const variants = [
-      variant('Live via Zoom', 786000, 35000),
-      variant('Self Study', 465000, 25000),
-      variant('Live Retaker', 332000, 27500),
+      variant('Live via Zoom', 7860, 350),
+      variant('Self Study', 4650, 250),
+      variant('Live Retaker', 3320, 275),
     ]
     const texts = programPriceTexts(program({ priceZar: 4650, priceUsd: 350 }), variants)
     expect(texts.usd).toBe('$250')
@@ -50,27 +50,27 @@ describe('programPriceTexts', () => {
   })
 
   it('ignores the Thinkific dollar figure in the data file', () => {
-    const texts = programPriceTexts(program({ priceZar: 13950, priceUsd: 2540 }), [variant('Standard', 1395000, 210500)])
+    const texts = programPriceTexts(program({ priceZar: 13950, priceUsd: 2540 }), [variant('Standard', 13950, 2105)])
     expect(texts.usd).toBe('$2,105')
   })
 
   it('takes the lowest dollar price when several variants carry the programme rand price', () => {
-    const variants = [variant('Self Study', 99500, 22000), variant('Live via Zoom', 99500, 33000)]
+    const variants = [variant('Self Study', 995, 220), variant('Live via Zoom', 995, 330)]
     expect(programPriceTexts(program({ priceZar: 995 }), variants).usd).toBe('$220')
   })
 
   it('shows cents only when the dollar amount has them', () => {
-    expect(programPriceTexts(program({ priceZar: 100 }), [variant('A', 10000, 1750)]).usd).toBe('$17.50')
+    expect(programPriceTexts(program({ priceZar: 100 }), [variant('A', 100, 17.5)]).usd).toBe('$17.50')
   })
 
   it('says "Price on request" in dollars when the matching variant has no dollar price', () => {
-    const texts = programPriceTexts(program({ priceZar: 1500 }), [variant('Live', 150000, null)])
+    const texts = programPriceTexts(program({ priceZar: 1500 }), [variant('Live', 1500, null)])
     expect(texts.usd).toBe(PRICE_ON_REQUEST)
     expect(texts.usdCents).toBeNull()
   })
 
   it('never derives dollars from rand: no variant at the programme rand price means no dollar price', () => {
-    const texts = programPriceTexts(program({ priceZar: 1500, priceUsd: 90 }), [variant('Other', 200000, 30000)])
+    const texts = programPriceTexts(program({ priceZar: 1500, priceUsd: 90 }), [variant('Other', 2000, 300)])
     expect(texts.usd).toBe(PRICE_ON_REQUEST)
   })
 
@@ -81,25 +81,25 @@ describe('programPriceTexts', () => {
   })
 
   it('uses a single-variant product for both currencies when the programme has no rand price', () => {
-    const texts = programPriceTexts(program({ priceUsd: 220 }), [variant('Live via Zoom', 166000, 16500)])
+    const texts = programPriceTexts(program({ priceUsd: 220 }), [variant('Live via Zoom', 1660, 165)])
     expect(texts.zar).toBe('R1,660')
     expect(texts.usd).toBe('$165')
   })
 
   it('says "Price on request" in both currencies with no rand price and an ambiguous product', () => {
-    const texts = programPriceTexts(program({ priceUsd: 220 }), [variant('A', 100000, 10000), variant('B', 200000, 20000)])
+    const texts = programPriceTexts(program({ priceUsd: 220 }), [variant('A', 1000, 100), variant('B', 2000, 200)])
     expect(texts).toMatchObject({ zar: PRICE_ON_REQUEST, usd: PRICE_ON_REQUEST })
   })
 
   it('maps the Basic Five in the real catalogue through its shop handle', () => {
     const basicFive = getProgramBySlug('resonance-repatterning-basic-5-series')
     expect(basicFive?.shopHandle).toBeTruthy()
-    expect(programPriceTexts(basicFive as Program, [variant('Standard', 1395000, 210500)]).usd).toBe('$2,105')
+    expect(programPriceTexts(basicFive as Program, [variant('Standard', 13950, 2105)]).usd).toBe('$2,105')
   })
 })
 
 describe('programPriceIn and programPriceSuffix', () => {
-  const texts = programPriceTexts(program({ priceZar: 4650 }), [variant('Self Study', 465000, 25000)])
+  const texts = programPriceTexts(program({ priceZar: 4650 }), [variant('Self Study', 4650, 250)])
 
   it('picks the text for the visitor currency, in either case', () => {
     expect(programPriceIn(texts, 'usd')).toBe('$250')
@@ -120,8 +120,8 @@ describe('programPriceIn and programPriceSuffix', () => {
 
 describe('lowestProgramPrice', () => {
   it('takes the lowest price per currency and skips programmes without one', () => {
-    const a = programPriceTexts(program({ priceZar: 1500 }), [variant('A', 150000, 30000)])
-    const b = programPriceTexts(program({ priceZar: 1500 }), [variant('B', 150000, 9000)])
+    const a = programPriceTexts(program({ priceZar: 1500 }), [variant('A', 1500, 300)])
+    const b = programPriceTexts(program({ priceZar: 1500 }), [variant('B', 1500, 90)])
     const c = programPriceTexts(program({ priceZar: 1200 }), null)
     expect(lowestProgramPrice([a, b, c])).toMatchObject({ zar: 'R1,200', usd: '$90' })
   })
@@ -134,8 +134,8 @@ describe('lowestProgramPrice', () => {
 describe('programPriceTexts variantId (KI106: link the recorded self-study variant)', () => {
   const meditation = { slug: 'x', priceZar: 1660 } as Parameters<typeof programPriceTexts>[0]
   const variants = [
-    { id: 'var_live', title: 'Live via Zoom', prices: [{ currency_code: 'zar', amount: 277000 }, { currency_code: 'usd', amount: 44000 }] },
-    { id: 'var_self', title: 'Self Study', prices: [{ currency_code: 'zar', amount: 166000 }, { currency_code: 'usd', amount: 22000 }] },
+    { id: 'var_live', title: 'Live via Zoom', prices: [{ currency_code: 'zar', amount: 2770 }, { currency_code: 'usd', amount: 440 }] },
+    { id: 'var_self', title: 'Self Study', prices: [{ currency_code: 'zar', amount: 1660 }, { currency_code: 'usd', amount: 220 }] },
   ]
 
   it('names the one variant the price stands for', () => {

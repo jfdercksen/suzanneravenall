@@ -3,7 +3,7 @@ import { BasicAuth } from '../auth'
 import { SageClient } from '../client'
 import { requireCashCustomerId, requireUsdCurrencyId, sageConfigFromEnv } from '../config'
 import { SageConfigError } from '../errors'
-import { buildSageInvoice, buildSageOrderSnapshot, centsToMajor, centsToRand, invoiceTotalCents, type SageOrderSnapshot } from '../invoice'
+import { buildSageInvoice, buildSageOrderSnapshot, invoiceTotalCents, shopMoney, type SageOrderSnapshot } from '../invoice'
 import { resolveCustomerId } from '../resolvers'
 import { MemoryCustomerMapStore } from '../store'
 
@@ -13,12 +13,12 @@ const config = sageConfigFromEnv({ SAGE_CURRENCY_ID_USD: String(USD_ID), SAGE_SA
 // Mock shapes to be replaced by a recorded sandbox answer.
 const list = (rows: unknown[]) => new Response(JSON.stringify({ TotalResults: rows.length, Results: rows }), { status: 200 })
 
-describe('cents to major units', () => {
-  it('rand and dollars, once; the old name still works', () => {
-    expect(centsToMajor(249000)).toBe(2490)
-    expect(centsToMajor(15500)).toBe(155)
-    expect(centsToMajor({ numeric: 23000 })).toBe(230)
-    expect(centsToRand(23000)).toBe(230)
+describe('shop amounts in whole units', () => {
+  it('rand and dollars are read as they are, to the cent', () => {
+    expect(shopMoney(2490)).toBe(2490)
+    expect(shopMoney(155)).toBe(155)
+    expect(shopMoney({ numeric: 230 })).toBe(230)
+    expect(shopMoney(14.875)).toBe(14.88)
   })
 })
 
@@ -76,11 +76,11 @@ describe('dollar invoice body', () => {
 
 describe('buildSageOrderSnapshot customer details', () => {
   const raw = {
-    id: 'o', display_id: 512, currency_code: 'usd', total: 15500, created_at: '2026-11-02T08:00:00Z', email: 'a@b.co',
+    id: 'o', display_id: 512, currency_code: 'usd', total: 155, created_at: '2026-11-02T08:00:00Z', email: 'a@b.co',
     metadata: { settlement_rate: '18.5' },
     customer: { email: null },
     billing_address: { first_name: 'Ann', last_name: 'Lee', phone: '+1 555 0100', address_1: '1 Main St', address_2: '', city: 'Austin', postal_code: '78701', country_code: 'us' },
-    items: [{ title: 'Res', quantity: 1, unit_price: 15500, variant: { title: 'Default', metadata: { sage_item_code: 'S0126' }, product: { title: 'Res' } } }],
+    items: [{ title: 'Res', quantity: 1, unit_price: 155, variant: { title: 'Default', metadata: { sage_item_code: 'S0126' }, product: { title: 'Res' } } }],
   }
   it('takes phone, address, exchange rate and dollars from the order', () => {
     const s = buildSageOrderSnapshot(raw)

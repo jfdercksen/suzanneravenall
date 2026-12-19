@@ -146,4 +146,5 @@ export {
   type MembershipTierType,
   type MembershipAccessFields,
 } from './memberships'
+export { amountOf, toMinor, fromMinor, roundMoney, moneyString, sameMoney, type AmountLike } from './money'
 export { SAGE_REFERENCE_PREFIX, srInvoiceReference, parseSrInvoiceReference } from './sage-reference'

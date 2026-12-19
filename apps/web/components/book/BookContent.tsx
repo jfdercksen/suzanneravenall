@@ -96,7 +96,7 @@ const scrollFadeUp = (delay = 0) => ({
 })
 
 interface BookContentProps {
-  /** The book's prices (cents, every currency); null when Medusa was unreachable. */
+  /** The book's prices (whole units, every currency); null when Medusa was unreachable. */
   prices?: VariantPrice[] | null
   /** The visitor's currency from the server (D021), used until a cart exists. */
   defaultCurrency?: string

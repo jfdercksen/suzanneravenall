@@ -139,9 +139,9 @@ export function brainwaveProduct(ctx: NewProductContext) {
 }
 
 /**
- * The app, once-off R250 as on the old shop (amounts are in cents in this
- * store). No dollar price: none is held, and one is never derived from rand.
- * No description: the old product has none.
+ * The app, once-off R250 / $19 as on the old shop (whole units since Dec 2026;
+ * the $19 is the old shop's own US price, read 19 Dec 2026, never derived from
+ * rand). No description: the old product has none.
  */
 export function coachingAppProduct(ctx: NewProductContext) {
   return {
@@ -157,7 +157,10 @@ export function coachingAppProduct(ctx: NewProductContext) {
         title: "Once-off",
         options: { Type: "Once-off" },
         manage_inventory: false,
-        prices: [{ currency_code: "zar", amount: 25000 }],
+        prices: [
+          { currency_code: "zar", amount: 250 },
+          { currency_code: "usd", amount: 19 },
+        ],
       },
     ],
     metadata: { source: "WooCommerce product 17133", added: CHANGE_DATE },

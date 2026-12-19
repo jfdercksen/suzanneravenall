@@ -444,7 +444,6 @@ export default function CheckoutContent({ termsVersion = '' }: CheckoutContentPr
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amountInCents: cart.total,
           itemName,
           firstName: contact.firstName,
           lastName: contact.lastName,

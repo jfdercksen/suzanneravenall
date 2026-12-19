@@ -44,14 +44,14 @@ afterEach(() => {
 describe('getVariantsByHandle', () => {
   it('reads every handle in one store request and keys the variants by handle', async () => {
     fetchMock.mockResolvedValue(
-      medusaAnswer([{ handle: 'a', variants: [{ id: 'v1', title: 'Self Study', prices: [{ currency_code: 'usd', amount: 22000 }] }] }]),
+      medusaAnswer([{ handle: 'a', variants: [{ id: 'v1', title: 'Self Study', prices: [{ currency_code: 'usd', amount: 220 }] }] }]),
     )
     const result = await getVariantsByHandle(['a', 'b', 'a', ''])
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
     expect(url.origin + url.pathname).toBe('http://medusa:9000/store/products')
     expect(url.searchParams.getAll('handle[]')).toEqual(['a', 'b'])
-    expect(result?.get('a')?.[0]?.prices).toEqual([{ currency_code: 'usd', amount: 22000 }])
+    expect(result?.get('a')?.[0]?.prices).toEqual([{ currency_code: 'usd', amount: 220 }])
     expect(result?.has('b')).toBe(false)
   })
 
@@ -78,7 +78,7 @@ describe('getProgramPriceTexts', () => {
       medusaAnswer([
         {
           handle: 'money',
-          variants: [{ id: 'v', title: 'Live', prices: [{ currency_code: 'zar', amount: 150000 }, { currency_code: 'usd', amount: 30000 }] }],
+          variants: [{ id: 'v', title: 'Live', prices: [{ currency_code: 'zar', amount: 1500 }, { currency_code: 'usd', amount: 300 }] }],
         },
       ]),
     )
@@ -90,7 +90,7 @@ describe('getProgramPriceTexts', () => {
 
   it('warns when Medusa answers but no variant carries the programme rand price', async () => {
     fetchMock.mockResolvedValue(
-      medusaAnswer([{ handle: 'money', variants: [{ id: 'v', title: 'Live', prices: [{ currency_code: 'zar', amount: 199900 }] }] }]),
+      medusaAnswer([{ handle: 'money', variants: [{ id: 'v', title: 'Live', prices: [{ currency_code: 'zar', amount: 1999 }] }] }]),
     )
     const texts = await getProgramPriceTexts([program('money-mastery', 'money', 1500)])
     expect(texts['money-mastery']?.usd).toBe(PRICE_ON_REQUEST)

@@ -34,7 +34,7 @@ function order(overrides: Partial<OrderSnapshot> = {}): OrderSnapshot {
   return {
     id: 'order_01ABC',
     display_id: 21,
-    total: 331500,
+    total: 3315,
     created_at: '2026-10-06T08:15:30.000Z',
     customer: { email: 'QA.Buyer@Example.com', first_name: 'QA', last_name: 'SelfTest' },
     billing_address: { first_name: 'Bill', last_name: 'Ing' },
@@ -51,8 +51,17 @@ function order(overrides: Partial<OrderSnapshot> = {}): OrderSnapshot {
 const wf = loadWorkflow('medusa-order-to-vtiger.json')
 const n8nEnv = { VTIGER_URL: 'https://crm.test/', VTIGER_USERNAME: 'webservice', VTIGER_ACCESS_KEY: 'KEY' }
 
+/**
+ * The n8n workflow read totals in cents (it divided by 100); the shop keeps
+ * whole units since Dec 2026. Parity is checked on the same order, so n8n is
+ * given the cents figure the shop held when it ran.
+ */
+function asCents(o: OrderSnapshot): OrderSnapshot {
+  return typeof o.total === 'number' && o.total >= 0 ? { ...o, total: Math.round(o.total * 100) } : o
+}
+
 function n8nPrepared(o: OrderSnapshot) {
-  return wf.run('Prepare: Extract Order Data', { input: { headers: {}, body: o }, env: n8nEnv })
+  return wf.run('Prepare: Extract Order Data', { input: { headers: {}, body: asCents(o) }, env: n8nEnv })
 }
 
 function n8nSession(o: OrderSnapshot) {
@@ -98,6 +107,8 @@ describe('parity with medusa-order-to-vtiger.json', () => {
         firstName: n8n.firstName,
         lastName: n8n.lastName,
         totalZar: n8n.totalZar,
+        // Ours only (Dec 2026): the total as shown, in the order's own currency.
+        totalDisplay: `R${Number(n8n.totalZar).toFixed(2)}`,
         createdAt: n8n.createdAt,
         productNames: n8n.productNames,
         orderId: n8n.orderId,
@@ -271,6 +282,29 @@ describe('syncOrderToVtiger', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
     expect(res.contactId).toMatch(/^dryrun-/)
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain('qa.buyer@example.com')
+  })
+})
+
+describe('currency (whole units, Dec 2026)', () => {
+  it('a dollar order is logged in dollars and adds nothing to the rand spend', async () => {
+    const prep = prepareOrderForVtiger(order({ total: 17.5, currency_code: 'usd' }))
+    expect(prep.totalZar).toBe(0)
+    expect(prep.totalDisplay).toBe('$17.50')
+    expect((orderEventElement(prep, '12x900', '19x1') as Record<string, string>).subject).toMatch(/, \$17\.50$/)
+    const fake = makeFakeVtiger({
+      contacts: [{ id: '12x188', email: 'qa.buyer@example.com', firstname: 'QA', lastname: 'SelfTest', cf_total_spend_zar: '1000.00' }],
+    })
+    await syncOrderToVtiger(client(fake), prep, {})
+    expect(fake.contacts[0]!.cf_total_spend_zar).toBe('1000.00')
+  })
+
+  it('a rand order and a job queued before the currency was carried both count as rand', () => {
+    expect(prepareOrderForVtiger(order({ currency_code: 'ZAR' })).totalZar).toBe(3315)
+    expect(prepareOrderForVtiger(order({ currency_code: undefined })).totalZar).toBe(3315)
+  })
+
+  it('reads a total to the cent', () => {
+    expect(prepareOrderForVtiger(order({ total: 14.875 })).totalDisplay).toBe('R14.88')
   })
 })
 

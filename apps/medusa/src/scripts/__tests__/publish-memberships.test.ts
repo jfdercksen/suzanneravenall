@@ -25,8 +25,8 @@ function seeded(handle: string, overrides: Partial<MembershipRow> = {}): Members
     metadata: { product_type: 'membership', sku: spec?.sku },
     sales_channels: [],
     variants: [{ id: `var_${handle}`, manage_inventory: false, prices: [
-      { currency_code: 'zar', amount: (spec?.zar ?? 0) * 100 },
-      { currency_code: 'usd', amount: (spec?.usd ?? 0) * 100 },
+      { currency_code: 'zar', amount: spec?.zar ?? 0 },
+      { currency_code: 'usd', amount: spec?.usd ?? 0 },
     ] }],
     ...overrides,
   }
@@ -83,11 +83,11 @@ describe('membership publish plan (KI071 switch-on)', () => {
     row.variants = [{ prices: [{ currency_code: 'zar', amount: 999 }] }]
     const p = planPublish([row], SC).tiers.find((x) => x.spec.sku === 'S0226')!
     expect(p.blockers.join(' ')).toMatch(/rename script/)
-    expect(p.blockers.join(' ')).toMatch(/ZAR price 999 \(cents\) is not R525/)
+    expect(p.blockers.join(' ')).toMatch(/ZAR price 999 is not R525/)
     expect(p.warnings.join(' ')).toMatch(/USD price none/)
   })
 
-  it('reads prices in cents, warns on an empty description, keeps existing channels', () => {
+  it('reads prices in whole units, warns on an empty description, keeps existing channels', () => {
     const row = seeded('membership-s0213', { metadata: { product_type: 'membership', tier: 'S0213' }, sales_channels: [{ id: 'sc_other' }] })
     const p = planPublish([row], SC).tiers.find((x) => x.spec.sku === 'S0213')!
     expect(p.blockers).toEqual([])
@@ -95,10 +95,10 @@ describe('membership publish plan (KI071 switch-on)', () => {
     expect(p.update).toEqual({ status: 'published', sales_channels: [{ id: 'sc_other' }, { id: SC }] })
   })
 
-  it('blocks a rand amount stored as if it were cents (R5.25 instead of R525)', () => {
+  it('blocks a rand amount still in cents (52500 instead of R525)', () => {
     const row = ready('membership-s0213')
-    row.variants = [{ prices: [{ currency_code: 'zar', amount: 525 }, { currency_code: 'usd', amount: 3000 }] }]
-    expect(planPublish([row], SC).tiers.find((x) => x.spec.sku === 'S0213')!.blockers.join(' ')).toMatch(/ZAR price 525/)
+    row.variants = [{ prices: [{ currency_code: 'zar', amount: 52500 }, { currency_code: 'usd', amount: 30 }] }]
+    expect(planPublish([row], SC).tiers.find((x) => x.spec.sku === 'S0213')!.blockers.join(' ')).toMatch(/ZAR price 52500/)
   })
 
   it('plans nothing for a tier already published in the default channel', () => {

@@ -21,13 +21,13 @@ const graphOrder = (over: Record<string, unknown> = {}) => ({
   id: 'order_01QA',
   display_id: 412,
   currency_code: 'zar',
-  total: { numeric: 150000 },
+  total: { numeric: 1500 },
   created_at: '2026-11-26T08:00:00.000Z',
   email: 'ann@example.com',
   customer: { email: null },
   billing_address: { first_name: 'Ann', last_name: 'Lee' },
   items: [
-    { title: 'Course', quantity: 1, unit_price: { numeric: 150000 }, variant: { title: 'Default', metadata: { sage_item_code: 'RC-1' }, product: { title: 'Rapid Course' } } },
+    { title: 'Course', quantity: 1, unit_price: { numeric: 1500 }, variant: { title: 'Default', metadata: { sage_item_code: 'RC-1' }, product: { title: 'Rapid Course' } } },
   ],
   ...over,
 })
@@ -361,7 +361,7 @@ describe('sweepSageInvoices (M3)', () => {
 
 describe('dollar orders', () => {
   const usdOrder = (over: Record<string, unknown> = {}) =>
-    graphOrder({ currency_code: 'usd', total: 15500, items: [{ ...graphOrder().items[0], unit_price: 15500 }], ...over })
+    graphOrder({ currency_code: 'usd', total: 155, items: [{ ...graphOrder().items[0], unit_price: 155 }], ...over })
 
   it('SAGE_CURRENCY_ID_USD set: posts a true dollar invoice with the currency id and sales rep', async () => {
     const s = setup({ env: { SAGE_CURRENCY_ID_USD: '7', SAGE_SALES_REP_ID: '3' } })

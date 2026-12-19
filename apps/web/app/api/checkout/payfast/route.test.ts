@@ -16,7 +16,7 @@ function makeRequest(body: unknown): Request {
 const BASE_CART = {
   id: 'cart_1',
   email: 'buyer@example.com',
-  total: 199500,
+  total: 1995,
   currency_code: 'zar',
   items: [{ id: 'item_1' }],
   completed_at: null,
@@ -131,5 +131,28 @@ describe('POST /api/checkout/payfast', () => {
     vi.stubGlobal('fetch', makeFetchMock())
     const res = await POST(makeRequest({ ...BASE_BODY, firstName: '' }) as never)
     expect(res.status).toBe(400)
+  })
+
+  it('refuses with 409 staleCart, and signs nothing, for a cart started before WHOLE_UNITS_SINCE', async () => {
+    const previous = process.env.WHOLE_UNITS_SINCE
+    process.env.WHOLE_UNITS_SINCE = '2026-12-15T00:00:00Z'
+    try {
+      const fetchMock = makeFetchMock({
+        cart: { ...BASE_CART, total: 199500, created_at: '2026-12-10T08:00:00Z' },
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeRequest(BASE_BODY) as never)
+      expect(res.status).toBe(409)
+      const data = (await res.json()) as Record<string, unknown>
+      expect(data).toMatchObject({ staleCart: true })
+      expect(data.params).toBeUndefined()
+      // Only the Medusa cart read; nothing else is called.
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const [url] = fetchMock.mock.calls[0] as unknown as [string]
+      expect(url).toBe(`${MEDUSA_BASE}/store/carts/cart_1`)
+    } finally {
+      if (previous === undefined) delete process.env.WHOLE_UNITS_SINCE
+      else process.env.WHOLE_UNITS_SINCE = previous
+    }
   })
 })

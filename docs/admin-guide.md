@@ -116,10 +116,14 @@ Products (programmes, courses, coaching packages) are managed in the **Medusa Ad
 3. Click the product name to open it.
 4. Scroll down to **Variants**.
 5. Click the **Edit** (pencil) icon next to the variant whose price you want to change.
-6. Update the **Price** field (enter the amount in Rands, e.g. `2500`).
+6. Update the price in the **ZAR** column, and in the **USD** column if the product is sold in dollars. Type the amount exactly as the customer pays it, in rand or dollars:
+   - R2,500 is `2500`
+   - $17.50 is `17.50`
+
+   Never add two zeros for the cents. The admin shows prices exactly as the website does.
 7. Click **Save**.
 
-The new price appears on the website immediately.
+The new price appears on the website immediately. A product with no USD price shows "Price on request" to overseas visitors; a dollar price is never worked out from the rand price.
 
 ### Adding a new product variant
 
@@ -152,14 +156,26 @@ The product disappears from the shop. You can re-publish it the same way.
 
 ### Processing a refund
 
-1. Find the order in **Orders** (see above).
-2. Open the order details.
-3. Scroll to **Payment** and click **Refund**.
-4. Enter the refund amount (or leave it at the full amount for a full refund).
-5. Add a note explaining the reason.
-6. Click **Confirm Refund**.
+How a refund works depends on how the customer paid. The order's **Payment** section shows PayFast or PayPal.
 
-> The refund goes back to the customer via PayFast (for South African payments) or PayPal (for international payments). It typically takes 3–5 business days to appear in the customer's account.
+**PayPal (dollar orders)**: the refund is made from the admin.
+
+1. Find the order in **Orders** (see above) and open it.
+2. Scroll to **Payment** and click **Refund**.
+3. Enter the amount in dollars as the customer paid it (`230` for $230.00, `17.50` for $17.50), or leave it at the full amount.
+4. Add a note explaining the reason.
+5. Click **Confirm Refund**.
+
+The money goes back through PayPal. If PayPal refuses the refund, the admin shows an error and nothing is recorded, so try again or contact Johan. Two refunds of the same amount on one order are two separate refunds.
+
+**PayFast (rand orders)**: the money is refunded in the PayFast merchant portal, not in the admin.
+
+1. Log in to the PayFast merchant portal, find the payment and refund it there.
+2. Then record it in the admin: open the order, click **Refund** under **Payment**, enter the same amount in rand (`1660` for R1,660.00), add a note, and click **Confirm Refund**.
+
+Recording it in the admin moves no money. It keeps the order and the bookkeeper's daily list correct.
+
+> Refunds usually take 3 to 5 business days to reach the customer's account.
 
 ---
 

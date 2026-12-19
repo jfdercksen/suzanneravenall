@@ -73,7 +73,7 @@ times is safe — no duplicates will be created.
 
 ## Notes
 
-- Amounts are stored in the smallest currency unit (cents). R150 = 15000.
+- Amounts are stored in whole units of the currency, Medusa's own convention (since Dec 2026; cents before). R150 = 150, $17.50 = 17.5.
 - Shipping options require at least one fulfillment provider module to be installed.
   If none is found the script logs a warning and skips that option.
 - Products are assigned to collections by handle — collections must be created

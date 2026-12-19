@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildSageInvoice, centsToRand, buildSageOrderSnapshot, invoiceTotalCents, sastDate, type SageOrderSnapshot } from '../invoice'
+import { buildSageInvoice, shopMoney, buildSageOrderSnapshot, invoiceTotalCents, sastDate, type SageOrderSnapshot } from '../invoice'
 import { SageConfigError } from '../errors'
 import { LINE_TYPE_ACCOUNT, LINE_TYPE_ITEM } from '../types'
 
@@ -103,18 +103,18 @@ describe('buildSageInvoice', () => {
   })
 })
 
-describe('centsToRand', () => {
-  it('converts once and rounds to 2 decimals', () => {
-    expect(centsToRand(249000)).toBe(2490)
-    expect(centsToRand({ numeric: 249050 })).toBe(2490.5)
-    expect(centsToRand(23000)).toBe(230)
-    expect(centsToRand(10.4)).toBe(0.1)
-    expect(centsToRand(null)).toBe(0)
+describe('shopMoney', () => {
+  it('reads whole units and rounds to the cent', () => {
+    expect(shopMoney(2490)).toBe(2490)
+    expect(shopMoney({ numeric: 2490.5 })).toBe(2490.5)
+    expect(shopMoney('230')).toBe(230)
+    expect(shopMoney(0.104)).toBe(0.1)
+    expect(shopMoney(null)).toBe(0)
   })
-  it('a snapshot from cents gives UnitPriceInclusive 2490.00 and a voucher order adds up in rand', () => {
+  it('a snapshot in whole units gives UnitPriceInclusive 2490.00 and a voucher order adds up in rand', () => {
     const snap = buildSageOrderSnapshot({
-      id: 'o', display_id: 5, currency_code: 'zar', total: 199000, created_at: '2026-11-26T08:00:00Z', email: 'a@b.co',
-      items: [{ title: 'RR 90', quantity: 1, unit_price: 249000, variant: { title: 'Default', metadata: { sage_item_code: 'RR' }, product: { title: 'RR' } } }],
+      id: 'o', display_id: 5, currency_code: 'zar', total: 1990, created_at: '2026-11-26T08:00:00Z', email: 'a@b.co',
+      items: [{ title: 'RR 90', quantity: 1, unit_price: 2490, variant: { title: 'Default', metadata: { sage_item_code: 'RR' }, product: { title: 'RR' } } }],
     })
     expect(snap.total).toBe(1990)
     const { body } = buildSageInvoice({ ...base, order: snap, itemIds: { RR: 9 } })
@@ -125,12 +125,12 @@ describe('centsToRand', () => {
 })
 
 describe('buildSageOrderSnapshot', () => {
-  it('converts cents to rand once (BigNumber-aware) and reads the item code from the variant metadata', () => {
+  it('reads whole units (BigNumber-aware) and reads the item code from the variant metadata', () => {
     const snap = buildSageOrderSnapshot({
       id: 'order_9',
       display_id: 7,
       currency_code: 'zar',
-      total: { numeric: 150000, value: '150000' },
+      total: { numeric: 1500, value: '1500' },
       created_at: '2026-11-26T08:00:00.000Z',
       email: 'Guest@Example.com',
       customer: { email: null, first_name: null, last_name: null },
@@ -139,7 +139,7 @@ describe('buildSageOrderSnapshot', () => {
         {
           title: 'Course',
           quantity: 2,
-          unit_price: { numeric: 75000 },
+          unit_price: { numeric: 750 },
           variant: { title: 'Default', metadata: { sage_item_code: ' RC-1 ' }, product: { title: 'Rapid Course' } },
         },
         { title: 'Loose item', quantity: 1, unit_price: 0, variant: null },

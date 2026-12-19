@@ -55,7 +55,7 @@ export interface FeaturedCohort {
   variantTitle: string
   spotsRemaining: number
   capacity: number
-  /** The Live variant's prices (cents, every currency); the card shows the visitor's (D021). */
+  /** The Live variant's prices (whole units, every currency); the card shows the visitor's (D021). */
   prices: VariantPrice[]
   duration: string | null
 }

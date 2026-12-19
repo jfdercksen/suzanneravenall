@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'crypto'
 import { AbstractPaymentProvider } from '@medusajs/framework/utils'
+import { moneyString, roundMoney, toMinor, type AmountLike } from '@suzanne/integrations'
 import type {
   InitiatePaymentInput,
   InitiatePaymentOutput,
@@ -52,11 +53,8 @@ function itnProofValid(data: Record<string, unknown> | undefined, amount: unknow
   const amountCents = Number(data['amount_cents'])
   const proof = typeof data['itn_proof'] === 'string' ? data['itn_proof'] : ''
   if (!cartId || !pfPaymentId || !Number.isFinite(amountCents) || !proof) return false
-  const amountNum =
-    amount && typeof amount === 'object' && 'numeric' in (amount as Record<string, unknown>)
-      ? Number((amount as { numeric: unknown }).numeric)
-      : Number(amount)
-  if (!Number.isFinite(amountNum) || Math.round(amountNum) !== Math.round(amountCents)) return false
+  // The session amount is in whole rand (Medusa); the proof carries cents.
+  if (toMinor(amount as AmountLike) !== Math.round(amountCents)) return false
   const expected = createHmac('sha256', passphrase).update(`${cartId}:${pfPaymentId}:${amountCents}`).digest('hex')
   const a = Buffer.from(proof)
   const b = Buffer.from(expected)
@@ -99,7 +97,7 @@ class PayFastPaymentProvider extends AbstractPaymentProvider<PayFastOptions> {
       throw new Error('cart_id is required in payment context')
     }
 
-    const amountFormatted = (Number(amount) / 100).toFixed(2)
+    const amountFormatted = moneyString(amount as AmountLike)
     const itemName =
       ((ctx?.['item_name'] as string | undefined) ?? 'Dr. Suzanne Ravenall Programme').slice(
         0,
@@ -262,7 +260,8 @@ class PayFastPaymentProvider extends AbstractPaymentProvider<PayFastOptions> {
           action: 'authorized',
           data: {
             session_id: itn.m_payment_id,
-            amount: Math.round(parseFloat(itn.amount_gross) * 100),
+            // PayFast sends "1660.00"; the shop keeps whole rand.
+            amount: roundMoney(parseFloat(itn.amount_gross)),
           },
         }
       }

@@ -1,6 +1,7 @@
 import { VtigerError, type VtigerClient, type VtigerRecord } from './vtiger'
 import { findContactQuery } from './leads'
 import { orderBuyer, type OrderSnapshot } from './orders'
+import { roundMoney } from './money'
 
 /**
  * Medusa order -> Vtiger contact + Event, ported from
@@ -28,7 +29,13 @@ export function orderValidForVtiger(order: OrderSnapshot): boolean {
 /** n8n "Prepare: Extract Order Data" (minus the Vtiger env, which the client holds). */
 export function prepareOrderForVtiger(order: OrderSnapshot, now: Date = new Date()) {
   const { email, firstName, lastName } = orderBuyer(order)
-  const totalZar = (Number(order.total ?? 0) || 0) / 100
+  // Whole units of the order's currency. Only a rand order adds to the rand
+  // spend field; a dollar order is logged in dollars and adds nothing, since
+  // a dollar amount is never converted here (it used to be added as rand).
+  const currency = (order.currency_code || 'zar').toLowerCase()
+  const total = roundMoney(order.total ?? 0)
+  const totalZar = currency === 'zar' ? total : 0
+  const totalDisplay = currency === 'zar' ? `R${total.toFixed(2)}` : currency === 'usd' ? `$${total.toFixed(2)}` : `${currency.toUpperCase()} ${total.toFixed(2)}`
   const raw = order.created_at as unknown
   const createdAt = typeof raw === 'string' && raw ? raw : raw instanceof Date ? raw.toISOString() : now.toISOString()
   const productNames = (order.items ?? [])
@@ -43,6 +50,7 @@ export function prepareOrderForVtiger(order: OrderSnapshot, now: Date = new Date
     firstName,
     lastName,
     totalZar,
+    totalDisplay,
     createdAt,
     productNames,
     orderId: order.id,
@@ -90,7 +98,7 @@ export function existingOrderContactElement(
 
 /** n8n "Prepare: Activity Payload" (an Event, KI054 e). Times are UTC, as the n8n container ran in UTC. */
 export function orderEventElement(prep: PreparedVtigerOrder, contactId: string, userId: string) {
-  const totalDisplay = `R${prep.totalZar.toFixed(2)}`
+  const totalDisplay = prep.totalDisplay
   const subject = `Purchase - ${prep.productNames}, ${totalDisplay}`
   const time = new Date(prep.createdAt).toISOString().slice(11, 19)
   return {

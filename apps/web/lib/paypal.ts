@@ -1,5 +1,6 @@
 import { createHmac } from 'crypto'
 import { logError } from '@/lib/log'
+import { toMinor } from '@/lib/money'
 
 // Shared PayPal amount helpers. The Medusa cart is the only source of truth for
 // what a buyer owes: the create-order route builds the PayPal amount from it,
@@ -13,12 +14,13 @@ export interface StoreCart {
   currency_code?: string | null
   items?: unknown[]
   completed_at?: string | null
+  created_at?: string | null
 }
 
 // PayPal transaction currencies that use two decimal places. ZAR is not a
 // PayPal transaction currency at all. The zero-decimal ones (JPY, HUF, TWD) are
-// left out on purpose: cart totals here are integer cents, and sending those as
-// "x.yz" would be rejected or mis-charged.
+// left out on purpose: amounts go to PayPal as "x.yz", which those would
+// reject or mis-charge.
 const PAYPAL_CURRENCIES = new Set([
   'AUD', 'BRL', 'CAD', 'CNY', 'CZK', 'DKK', 'EUR', 'HKD', 'ILS', 'MYR', 'MXN',
   'NZD', 'NOK', 'PHP', 'PLN', 'GBP', 'SGD', 'SEK', 'CHF', 'THB', 'USD',
@@ -75,11 +77,13 @@ export interface AmountCheck {
 }
 
 // True only when PayPal collected exactly the cart total, in the cart currency.
+// Both sides in cents: the cart total is whole units (230 = $230.00), PayPal
+// sends "230.00"; comparing cents avoids float noise.
 export function compareCapture(
   cart: StoreCart,
   captured: { value?: string; currency_code?: string } | undefined,
 ): AmountCheck {
-  const expected = Number(cart.total)
+  const expected = toMinor(cart.total)
   const received = toCents(captured?.value)
   const expectedCurrency = cart.currency_code ? cart.currency_code.toUpperCase() : null
   const receivedCurrency = captured?.currency_code ? captured.currency_code.toUpperCase() : null

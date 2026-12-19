@@ -1,4 +1,5 @@
 import { getHighlightBadge } from '@/data/shopHighlights'
+import { roundMoney } from '@/lib/money'
 import type { MedusaProduct, ProductVariant } from '@/types/medusa'
 
 /**
@@ -88,7 +89,7 @@ export function shopStateToQuery(state: ShopUrlState): string {
 }
 
 export interface DisplayPrice {
-  /** Minor units (cents), as Medusa stores it. */
+  /** Whole units (1500 = R1 500), as Medusa stores it. */
   amount: number
   currency_code: string
 }
@@ -126,17 +127,18 @@ export function getPriceIn(prices: ProductVariant['prices'] | null | undefined, 
 
 /**
  * A display price as text: "$20", "$17.50", "R1 500". Whole amounts without
- * cents, other amounts with them, so $17.50 is never rounded to $18.
+ * decimals, other amounts with them, so $17.50 is never rounded to $18.
  */
 export function formatDisplayPrice(price: DisplayPrice): string {
-  const amount = price.amount / 100
+  // Shop amounts are whole units (1500 = R1 500, 17.5 = $17.50).
+  const amount = roundMoney(price.amount)
   const digits = Number.isInteger(amount) ? 0 : 2
   const opts = { minimumFractionDigits: digits, maximumFractionDigits: digits }
   if (price.currency_code === 'usd') return `$${amount.toLocaleString('en-US', opts)}`
   return `R${amount.toLocaleString('en-ZA', opts)}`
 }
 
-/** Sort key for the price the card actually displays, in that currency's cents. */
+/** Sort key for the price the card actually displays, in that currency's whole units. */
 export function displayPriceSortKey(product: MedusaProduct, currency: string): number | null {
   return getDisplayPrice(product.variants, currency)?.amount ?? null
 }

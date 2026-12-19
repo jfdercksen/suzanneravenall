@@ -152,10 +152,13 @@ describe('new products', () => {
     expect(p.category_ids).toEqual(['pcat_tools'])
   })
 
-  it('the Coaching App is once-off R250 in rand only, with no description and nothing to provision', () => {
+  it('the Coaching App is once-off R250 / $19, with no description and nothing to provision', () => {
     const p = coachingAppProduct({ ...ctx, shippingProfileId: null })
     expect(p.title).toBe('Suzanne Ravenall Coaching App')
-    expect(p.variants[0].prices).toEqual([{ currency_code: 'zar', amount: 25000 }])
+    expect(p.variants[0].prices).toEqual([
+      { currency_code: 'zar', amount: 250 },
+      { currency_code: 'usd', amount: 19 },
+    ])
     expect('description' in p).toBe(false)
     expect('shipping_profile_id' in p).toBe(false)
     expect(JSON.stringify(p)).not.toMatch(/subscription|trial|thinkific/i)

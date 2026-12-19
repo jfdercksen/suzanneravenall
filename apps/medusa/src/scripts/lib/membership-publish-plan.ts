@@ -18,7 +18,7 @@
  * "Energy Clearing ..." means the KI116 rename script has not run yet.
  */
 
-import { isSellableLevel, isTrainingLevel, MEMBERSHIP_LEVELS, membershipHandle } from '@suzanne/integrations'
+import { isSellableLevel, isTrainingLevel, MEMBERSHIP_LEVELS, membershipHandle, sameMoney } from '@suzanne/integrations'
 
 export type MembershipRow = {
   id: string
@@ -100,9 +100,9 @@ function priceOf(row: MembershipRow, currency: string): number | null {
   return null
 }
 
-/** This store keeps every amount in cents (the seeds and the storefront divide by 100), so R350 is 35000. */
+/** The store keeps whole units (R350 is 350; it was 35000 in cents until Dec 2026). */
 function priceMatches(amount: number | null, expected: number): boolean {
-  return amount === expected * 100
+  return amount !== null && sameMoney(amount, expected)
 }
 
 export function planPublish(rows: MembershipRow[], defaultSalesChannelId: string | null, includeTraining = false): PublishPlan {
@@ -123,9 +123,9 @@ export function planPublish(rows: MembershipRow[], defaultSalesChannelId: string
       blockers.push(`metadata.tier is "${String(meta.tier)}", not ${spec.sku}: fix it by hand (the script never overwrites a level)`)
     }
     const zar = priceOf(row, 'zar')
-    if (!priceMatches(zar, spec.zar)) blockers.push(`ZAR price ${zar ?? 'none'} (cents) is not R${spec.zar}`)
+    if (!priceMatches(zar, spec.zar)) blockers.push(`ZAR price ${zar ?? 'none'} is not R${spec.zar}`)
     const usd = priceOf(row, 'usd')
-    if (!priceMatches(usd, spec.usd)) warnings.push(`USD price ${usd ?? 'none'} (cents) is not $${spec.usd}`)
+    if (!priceMatches(usd, spec.usd)) warnings.push(`USD price ${usd ?? 'none'} is not $${spec.usd}`)
     if (!row.description || row.description.trim() === '') warnings.push('no description: the shop page shows the title and price only')
     if ((row.variants ?? []).some((v) => v?.manage_inventory === true)) {
       warnings.push('a variant manages inventory: without stock the cart refuses it')

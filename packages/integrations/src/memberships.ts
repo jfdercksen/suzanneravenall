@@ -34,7 +34,7 @@ export interface MembershipLevel {
   level: MembershipLevelKey
   tierType: MembershipTierType
   accessLevel: number
-  /** Rand and dollars, whole units (the store keeps cents). */
+  /** Rand and dollars, whole units (as the store keeps them). */
   zar: number
   usd: number
   annual: boolean

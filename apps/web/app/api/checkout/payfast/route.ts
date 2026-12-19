@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { payfastSignature } from '@/lib/payfast-signature'
+import { moneyString, toMinor } from '@/lib/money'
+import { cartPredatesWholeUnits, STALE_CART_MESSAGE } from '@/lib/cart/whole-units'
 
 // Builds the signed PayFast form for a cart. Guest checkout, like
 // /api/checkout/free: the buyer does not need a portal account. The amount and
@@ -9,7 +11,7 @@ import { payfastSignature } from '@/lib/payfast-signature'
 // The ITN webhook re-checks amount_gross against the cart before completing.
 
 const bodySchema = z.object({
-  // Accepted for backwards compatibility with the current client and ignored.
+  // Accepted from pages loaded before Dec 2026 and ignored: the cart total is the amount.
   amountInCents: z.number().optional(),
   itemName: z.string().min(1).max(255),
   firstName: z.string().min(1).max(100),
@@ -26,6 +28,7 @@ interface StoreCart {
   currency_code?: string | null
   items?: unknown[]
   completed_at?: string | null
+  created_at?: string | null
 }
 
 function medusaBase(): string {
@@ -98,13 +101,17 @@ export async function POST(req: NextRequest) {
   if (cart.currency_code && cart.currency_code.toLowerCase() !== 'zar') {
     return NextResponse.json({ error: 'PayFast only accepts ZAR carts' }, { status: 400 })
   }
-  const totalCents = Number(cart.total)
-  if (!Number.isFinite(totalCents) || totalCents <= 0) {
+  // A cart started while prices were still in cents would charge 100 times over.
+  if (cartPredatesWholeUnits(cart)) {
+    return NextResponse.json({ error: STALE_CART_MESSAGE, staleCart: true }, { status: 409 })
+  }
+  // The cart total is whole rand (1660 = R1,660.00).
+  if (toMinor(cart.total) <= 0) {
     return NextResponse.json({ error: 'This cart has nothing to pay' }, { status: 400 })
   }
 
   // PayFast expects amount as decimal string with exactly 2 decimal places
-  const amount = (totalCents / 100).toFixed(2)
+  const amount = moneyString(cart.total)
 
   const params: Record<string, string> = {
     merchant_id: merchantId,

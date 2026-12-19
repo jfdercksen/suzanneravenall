@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { roundMoney } from '@/lib/money'
 
 const CART_ID_KEY = 'medusa_cart_id'
 
@@ -95,11 +96,11 @@ export function useCart(): CartContextType {
   return ctx
 }
 
-export function formatPrice(amountInCents: number, currencyCode = 'zar'): string {
-  // Guard against a missing amount. Medusa omits several money fields unless
-  // they are explicitly requested, and dividing undefined by 100 rendered the
-  // literal string "RNaN" on the cart and checkout pages.
-  const amount = Number.isFinite(amountInCents) ? amountInCents / 100 : 0
+export function formatPrice(value: number, currencyCode = 'zar'): string {
+  // A shop amount in whole units (1660 = R1,660.00). Guard against a missing
+  // amount: Medusa omits several money fields unless they are explicitly
+  // requested, which once rendered the literal "RNaN" on the cart and checkout.
+  const amount = roundMoney(value)
   if (currencyCode.toLowerCase() === 'usd') {
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }

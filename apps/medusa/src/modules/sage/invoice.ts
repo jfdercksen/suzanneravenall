@@ -1,13 +1,12 @@
 /**
  * Order to Sage TaxInvoice/Save body: pure functions, no I/O.
  *
- * Amounts: on this shop Medusa amounts are MINOR units (249000 = R2,490.00,
- * 23000 = $230.00) in every currency. buildSageOrderSnapshot converts each
- * amount to major units of the order's own currency exactly once, through
- * centsToMajor (BigNumber-aware via toAmount, rounded to 2 decimals);
- * everything after that (this builder, the job payload, the Sage body) is in
- * those major units, so a dollar order gives a true dollar invoice. Arithmetic here is in whole cents so the invoice total
- * equals the order total exactly.
+ * Amounts: Medusa amounts are WHOLE units of the order's currency (2490 =
+ * R2,490.00, 230 = $230.00; cents until Dec 2026). buildSageOrderSnapshot reads
+ * each one exactly once, through shopMoney (BigNumber-aware, rounded to the
+ * cent); everything after that (this builder, the job payload, the Sage body)
+ * is in those units, so a dollar order gives a true dollar invoice. Arithmetic
+ * here is in whole cents so the invoice total equals the order total exactly.
  *
  * Lines: a variant with variant.metadata.sage_item_code that Sage knows becomes
  * an item line (SelectionId = Sage item id). Otherwise an account line on
@@ -23,7 +22,7 @@
  * refund subscriber exists in this app.
  */
 
-import { orderBusiness, orderBuyer, srInvoiceReference, toOrderSnapshot } from "@suzanne/integrations"
+import { orderBusiness, orderBuyer, roundMoney, srInvoiceReference, toMinor, toOrderSnapshot } from "@suzanne/integrations"
 import { toAmount } from "../payment-payfast/cancel-plan"
 import { DEFAULT_INVOICE_MESSAGE } from "./config"
 import { SageConfigError } from "./errors"
@@ -34,7 +33,7 @@ export type SageOrderItem = {
   productTitle: string | null
   variantTitle: string | null
   quantity: number
-  /** Major units of the order's currency (converted from Medusa cents), tax inclusive. */
+  /** Whole units of the order's currency, tax inclusive. */
   unitPrice: number
   sageItemCode: string | null
 }
@@ -61,15 +60,12 @@ export type SageOrderSnapshot = {
 
 export type SageOrderAddress = { line1: string | null; line2: string | null; city: string | null; postalCode: string | null; country: string | null }
 
-const cents = (amount: number): number => Math.round(amount * 100)
+const cents = (amount: number): number => toMinor(amount)
 
-/** The one place Medusa minor units (cents) become major units: 249000 -> 2490, rounded to 2 decimals. Works for rand and dollars. */
-export function centsToMajor(value: unknown): number {
-  return Math.round(toAmount(value as never)) / 100
+/** The one place a Medusa amount is read: whole units (2490 = R2,490.00), BigNumber-aware, rounded to the cent. */
+export function shopMoney(value: unknown): number {
+  return roundMoney(toAmount(value as never))
 }
-
-/** The old name, kept working. */
-export const centsToRand = centsToMajor
 
 type RawAddress = {
   address_1?: string | null
@@ -124,7 +120,7 @@ export function buildSageOrderSnapshot(order: unknown, receivedAt: Date = new Da
     id: raw.id,
     displayId: Number.isInteger(display) && display > 0 ? display : null,
     currencyCode: String(raw.currency_code ?? "").toUpperCase(),
-    total: centsToMajor(raw.total),
+    total: shopMoney(raw.total),
     createdAt: Number.isNaN(created.getTime()) ? receivedAt.toISOString() : created.toISOString(),
     email: buyer.email,
     companyName: orderBusiness({ metadata: raw.metadata, billing_address: raw.billing_address })?.companyName ?? null,
@@ -139,7 +135,7 @@ export function buildSageOrderSnapshot(order: unknown, receivedAt: Date = new Da
         productTitle: item.variant?.product?.title ?? null,
         variantTitle: item.variant?.title ?? null,
         quantity: toAmount(item.quantity as never) || 1,
-        unitPrice: centsToMajor(item.unit_price),
+        unitPrice: shopMoney(item.unit_price),
         sageItemCode: typeof code === "string" && code.trim() ? code.trim() : null,
       }
     }),

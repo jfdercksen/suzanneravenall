@@ -9,7 +9,7 @@
  * The script reads seed data from ./thinkific-products-seed.json (sibling file).
  * On completion it writes a rollback manifest to ./thinkific-products-created.json.
  *
- * Price convention: Medusa stores amounts in MINOR units (cents).
+ * Price convention: Medusa stores amounts in WHOLE units (R1660 = 1660) since Dec 2026; cents before.
  *   usd_price 110  → amount 11000
  *   zar_price 1660 → amount 166000
  *
@@ -180,11 +180,11 @@ function buildProductPayload(entry, collectionId) {
         prices: [
           {
             currency_code: "usd",
-            amount: entry.usd_price * 100,
+            amount: entry.usd_price,
           },
           {
             currency_code: "zar",
-            amount: entry.zar_price * 100,
+            amount: entry.zar_price,
           },
         ],
       },
@@ -287,17 +287,17 @@ async function verifyCreatedProducts(token, seedEntries, createdHandles) {
 
     const thinkificId = p.metadata?.thinkific_course_id;
 
-    const usdOk = usdPrice?.amount === (seedEntry?.usd_price ?? 0) * 100;
-    const zarOk = zarPrice?.amount === (seedEntry?.zar_price ?? 0) * 100;
+    const usdOk = usdPrice?.amount === (seedEntry?.usd_price ?? 0);
+    const zarOk = zarPrice?.amount === (seedEntry?.zar_price ?? 0);
     const tidOk = thinkificId === seedEntry?.thinkific_course_id;
 
     console.log(`  [${handle}]`);
     console.log(`    title:               ${p.title}`);
     console.log(
-      `    usd price:           ${usdPrice?.amount} (expected ${(seedEntry?.usd_price ?? 0) * 100}) ${usdOk ? "OK" : "MISMATCH"}`
+      `    usd price:           ${usdPrice?.amount} (expected ${seedEntry?.usd_price ?? 0}) ${usdOk ? "OK" : "MISMATCH"}`
     );
     console.log(
-      `    zar price:           ${zarPrice?.amount} (expected ${(seedEntry?.zar_price ?? 0) * 100}) ${zarOk ? "OK" : "MISMATCH"}`
+      `    zar price:           ${zarPrice?.amount} (expected ${seedEntry?.zar_price ?? 0}) ${zarOk ? "OK" : "MISMATCH"}`
     );
     console.log(
       `    thinkific_course_id: ${thinkificId} (expected ${seedEntry?.thinkific_course_id}) ${tidOk ? "OK" : "MISMATCH"}`
@@ -435,7 +435,7 @@ async function main() {
   console.log(`  Skipped (existing): ${totalSkipped}`);
   console.log(`  Failed:             ${failed.length}`);
   console.log(`  Elapsed:            ${elapsed}s`);
-  console.log(`  Price convention:   CENTS (amount = price * 100)`);
+  console.log(`  Price convention:   WHOLE UNITS (amount = price)`);
   console.log(`  Sales channel:      ${SALES_CHANNEL_ID}`);
   console.log(`  Collection:         ${collectionId}`);
 

@@ -68,8 +68,8 @@ describe('BookContent (decision 7)', () => {
 })
 
 const BOOK_PRICES = [
-  { currency_code: 'zar', amount: 16500 },
-  { currency_code: 'usd', amount: 1750 },
+  { currency_code: 'zar', amount: 165 },
+  { currency_code: 'usd', amount: 17.5 },
 ]
 
 describe('BookContent price in the visitor currency (L-USD3)', () => {
@@ -87,7 +87,7 @@ describe('BookContent price in the visitor currency (L-USD3)', () => {
   })
 
   it('says "Price on request" in dollars when the book has no dollar price', () => {
-    render(<BookContent prices={[{ currency_code: 'zar', amount: 16500 }]} defaultCurrency="usd" />)
+    render(<BookContent prices={[{ currency_code: 'zar', amount: 165 }]} defaultCurrency="usd" />)
     expect(screen.getAllByText('Price on request').length).toBe(2)
     expect(screen.queryByRole('link', { name: /Pre-Order Now:/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/R165/)).not.toBeInTheDocument()

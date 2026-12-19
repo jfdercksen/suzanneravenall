@@ -38,11 +38,11 @@ const order: InvoiceOrder = {
   customer: { first_name: 'Alice', last_name: 'Smith', email: 'alice@example.com' },
   billing_address: { address_1: '1 Test Road', city: 'Johannesburg', country_code: 'za' },
   items: [
-    { id: 'i1', title: 'Inner Circle Coaching', variant_title: 'Self Study', quantity: 1, unit_price: 250000 },
+    { id: 'i1', title: 'Inner Circle Coaching', variant_title: 'Self Study', quantity: 1, unit_price: 2500 },
   ],
-  subtotal: 250000,
+  subtotal: 2500,
   tax_total: 0,
-  total: 250000,
+  total: 2500,
   payment_method: 'PayFast',
   payment_reference: 'pf_123',
 }
@@ -84,7 +84,7 @@ describe('InvoiceDocument - VAT off (default: not VAT registered)', () => {
 
   it('shows the tax-inclusive unit price unchanged (no 15/115 extraction)', () => {
     const { text } = renderText(order)
-    // 250000 cents as-is, not the ex-VAT 217391
+    // R2,500 as-is, not the ex-VAT R2,173.91
     expect(text).toContain('R 2,500.00')
     expect(text).not.toContain('R 2,173.91')
   })
@@ -92,7 +92,7 @@ describe('InvoiceDocument - VAT off (default: not VAT registered)', () => {
   it('still renders nothing VAT-ish when order.tax_total > 0 (data inconsistency)', () => {
     // If Medusa's region tax config charged tax while the company is not VAT
     // registered, the document must not surface it as a VAT line.
-    const { text } = renderText({ ...order, subtotal: 217391, tax_total: 32609 })
+    const { text } = renderText({ ...order, subtotal: 2173.91, tax_total: 326.09 })
     expect(text).not.toContain('VAT')
     expect(text).toContain('TOTAL')
     expect(text).toContain('R 2,500.00')
@@ -105,7 +105,7 @@ describe('InvoiceDocument - VAT on (COMPANY_VAT_NUMBER set)', () => {
   })
 
   it('renders the full SA tax-invoice layout', () => {
-    const { title, text } = renderText({ ...order, subtotal: 217391, tax_total: 32609 })
+    const { title, text } = renderText({ ...order, subtotal: 2173.91, tax_total: 326.09 })
     expect(title).toBe('Tax Invoice SR_00042')
     expect(text).toContain('TAX INVOICE')
     expect(text).toContain('VAT Reg: 4123456789')
@@ -121,8 +121,8 @@ describe('InvoiceDocument - VAT on (COMPANY_VAT_NUMBER set)', () => {
   })
 
   it('extracts the ex-VAT unit price from tax-inclusive pricing', () => {
-    const { text } = renderText({ ...order, subtotal: 217391, tax_total: 32609 })
-    // 250000 * 100/115 = 217391 cents
+    const { text } = renderText({ ...order, subtotal: 2173.91, tax_total: 326.09 })
+    // R2,500 * 100/115 = R2,173.91
     expect(text).toContain('R 2,173.91')
   })
 })

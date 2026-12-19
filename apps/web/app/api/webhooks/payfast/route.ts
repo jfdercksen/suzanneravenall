@@ -2,6 +2,7 @@ import { createHmac } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { logError, logWarn } from '@/lib/log'
 import { payfastSignature } from '@/lib/payfast-signature'
+import { toMinor } from '@/lib/money'
 
 // PayFast's published ITN source ranges (developers.payfast.co.za, "Confirm
 // payment", step 2: valid hosts / IP ranges). Sandbox ITNs come from the same
@@ -317,12 +318,13 @@ export async function POST(req: NextRequest) {
         pfPaymentId,
       })
     } else if (
-      receivedCents !== Number(cart.total) ||
+      // Cents on both sides: the cart total is whole rand, PayFast sends "1660.00".
+      receivedCents !== toMinor(cart.total) ||
       (cart.currency_code != null && cart.currency_code.toLowerCase() !== 'zar')
     ) {
       logError('[PayFast ITN] Amount mismatch, not completing cart', undefined, {
         cartId,
-        expected: Number(cart.total),
+        expected: toMinor(cart.total),
         received: receivedCents,
         currency: cart.currency_code ?? null,
         pfPaymentId,

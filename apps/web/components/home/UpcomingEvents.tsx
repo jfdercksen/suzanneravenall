@@ -40,7 +40,7 @@ interface UpcomingEventsProps {
    *  no group session currently has tracked inventory. Never fabricate a
    *  fallback number here. */
   cohort: FeaturedCohort | null
-  /** The book's prices (cents, every currency); null when Medusa was unreachable. */
+  /** The book's prices (whole units, every currency); null when Medusa was unreachable. */
   bookPrices?: VariantPrice[] | null
   /** The visitor's currency from the server (D021), used until a cart exists. */
   defaultCurrency?: string

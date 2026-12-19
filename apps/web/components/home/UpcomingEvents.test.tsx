@@ -40,8 +40,8 @@ const cohort: FeaturedCohort = {
   spotsRemaining: 12,
   capacity: 12,
   prices: [
-    { currency_code: 'zar', amount: 150000 },
-    { currency_code: 'usd', amount: 9000 },
+    { currency_code: 'zar', amount: 1500 },
+    { currency_code: 'usd', amount: 90 },
   ],
   duration: null,
 }
@@ -81,8 +81,8 @@ describe('UpcomingEvents (site check C5)', () => {
 
 describe('UpcomingEvents prices follow the visitor currency (KI094)', () => {
   const book = [
-    { currency_code: 'zar', amount: 16500 },
-    { currency_code: 'usd', amount: 1750 },
+    { currency_code: 'zar', amount: 165 },
+    { currency_code: 'usd', amount: 17.5 },
   ]
   afterEach(() => {
     cartState.currency = 'zar'
@@ -102,7 +102,7 @@ describe('UpcomingEvents prices follow the visitor currency (KI094)', () => {
   })
 
   it('shows no price rather than rand when the product has none in dollars', () => {
-    render(<UpcomingEvents cohort={{ ...cohort, prices: [{ currency_code: 'zar', amount: 150000 }] }} bookPrices={null} defaultCurrency="usd" />)
+    render(<UpcomingEvents cohort={{ ...cohort, prices: [{ currency_code: 'zar', amount: 1500 }] }} bookPrices={null} defaultCurrency="usd" />)
     expect(screen.queryByText(/^R/)).not.toBeInTheDocument()
     expect(screen.queryByText(/^\$/)).not.toBeInTheDocument()
   })

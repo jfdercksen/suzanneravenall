@@ -77,7 +77,7 @@ function makeProduct(overrides: Partial<MedusaProduct> = {}): MedusaProduct {
     description: null,
     thumbnail: '/images/test.webp',
     variants: [
-      { id: 'var_1', title: 'Default', prices: [{ currency_code: 'zar', amount: 250000 }] },
+      { id: 'var_1', title: 'Default', prices: [{ currency_code: 'zar', amount: 2500 }] },
     ],
     categories: [],
     collection: null,
@@ -202,9 +202,9 @@ describe('ProductCard - format badge and category (site check C3)', () => {
 
 describe('ProductCard price per region (D021)', () => {
   const both = makeProduct({
-    variants: [{ id: 'v', title: 'Default', prices: [{ currency_code: 'zar', amount: 531500 }, { currency_code: 'usd', amount: 55500 }] }],
+    variants: [{ id: 'v', title: 'Default', prices: [{ currency_code: 'zar', amount: 5315 }, { currency_code: 'usd', amount: 555 }] }],
   })
-  const zarOnly = makeProduct({ variants: [{ id: 'v', title: 'Default', prices: [{ currency_code: 'zar', amount: 16500 }] }] })
+  const zarOnly = makeProduct({ variants: [{ id: 'v', title: 'Default', prices: [{ currency_code: 'zar', amount: 165 }] }] })
 
   it('shows rand to a ZAR visitor', () => {
     render(<ProductCard product={both} index={0} defaultCurrency="zar" />)
@@ -233,7 +233,7 @@ describe('ProductCard offers (Suzanne 12 Nov)', () => {
   })
 
   it('a live-only programme invites interest, not enrolment', () => {
-    render(<ProductCard product={makeProduct({ handle: 'love-relationships-live', title: 'Love & Relationships', variants: [{ id: 'v', title: 'Live via Zoom', prices: [{ currency_code: 'zar', amount: 161000 }] }] })} index={0} />)
+    render(<ProductCard product={makeProduct({ handle: 'love-relationships-live', title: 'Love & Relationships', variants: [{ id: 'v', title: 'Live via Zoom', prices: [{ currency_code: 'zar', amount: 1610 }] }] })} index={0} />)
     expect(screen.getByText('Register Your Interest →')).toBeInTheDocument()
     expect(screen.queryByText(/Explore & Enrol/)).not.toBeInTheDocument()
   })

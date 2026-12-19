@@ -4,7 +4,7 @@ import {
   companyRegistrationNumber,
   companyVatNumber,
 } from '../../lib/email/company'
-import { srInvoiceReference } from '@suzanne/integrations'
+import { fromMinor, moneyString, srInvoiceReference, toMinor } from '@suzanne/integrations'
 import type { OrderBusiness } from '../../lib/checkout/business'
 
 export interface InvoiceLineItem {
@@ -256,9 +256,9 @@ const s = StyleSheet.create({
 })
 
 // Amounts in the order's own currency: a USD order is invoiced in dollars,
-// never in rand (D021).
-function moneyFormat(cents: number, currencyCode: string): string {
-  const amount = (cents / 100).toFixed(2)
+// never in rand (D021). Shop amounts are whole units (1660 = R1,660.00).
+function moneyFormat(value: number, currencyCode: string): string {
+  const amount = moneyString(value)
   const dotIndex = amount.indexOf('.')
   const integer = dotIndex >= 0 ? amount.slice(0, dotIndex) : amount
   const decimal = dotIndex >= 0 ? amount.slice(dotIndex + 1) : '00'
@@ -401,12 +401,17 @@ export default function InvoiceDocument({ order }: Props) {
             <Text style={[s.tableHeaderCell, s.colTotal]}>TOTAL</Text>
           </View>
           {order.items.map((item, idx) => {
-            const lineTotal = item.unit_price * item.quantity
+            // The arithmetic runs in whole cents so the lines add up exactly;
+            // fromMinor turns each result back into shop units for display.
+            const unitMinor = toMinor(item.unit_price)
+            const lineMinor = unitMinor * item.quantity
             // Tax-inclusive pricing (standard for SA): extract VAT portion from line total.
             // Compute per-unit ex-VAT directly from unit_price to avoid rounding accumulation.
             // Only relevant in tax-invoice mode; the plain invoice shows the price as-is.
-            const unitExclVat = Math.round(item.unit_price * 100 / 115)
-            const vatPortion = lineTotal - unitExclVat * item.quantity
+            const unitExclVatMinor = Math.round(unitMinor * 100 / 115)
+            const lineTotal = fromMinor(lineMinor)
+            const unitExclVat = fromMinor(unitExclVatMinor)
+            const vatPortion = fromMinor(lineMinor - unitExclVatMinor * item.quantity)
             return (
               <View
                 key={item.id}

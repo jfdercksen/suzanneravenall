@@ -11,7 +11,7 @@ export function medusaServerUrl(): string {
 export const HOMEPAGE_FETCH_TIMEOUT_MS = 4000
 
 /**
- * The prices of a product's first variant (cents, every currency), for a
+ * The prices of a product's first variant (whole units, every currency), for a
  * homepage card that names one product (the book). Null when Medusa cannot be
  * reached: the card then shows no price rather than a guessed one (D021).
  * Cached like the cohort fetch (5 minutes).

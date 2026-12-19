@@ -29,7 +29,7 @@
  *   AUTOMATION_PAYMENT_RECONCILE  code (default) | off
  */
 
-import { automationMode, type AutomationMode, type Logger, type SentryEvent, type StaffAlert } from "@suzanne/integrations"
+import { automationMode, moneyString, sameMoney, toMinor, type AutomationMode, type Logger, type SentryEvent, type StaffAlert } from "@suzanne/integrations"
 import type { RawSql } from "../modules/automations/pg-store"
 import { PermanentError, type AutomationHandler, type JobRecord, type RunOutcome } from "../modules/automations/queue"
 
@@ -57,7 +57,7 @@ export type StuckPayment = {
   cartCompletedAt: string | null
   orderId: string | null
   orderDisplayId: number | null
-  /** Minor units, as the rest of this store keeps them. */
+  /** Whole units of the currency (1660 = R1,660.00), as the store keeps them. */
   amount: number
   currencyCode: string
   /** PayPal capture id or PayFast pf_payment_id. */
@@ -122,7 +122,7 @@ export async function findStuckPayments(
 }
 
 export function formatAmount(amount: number, currencyCode: string): string {
-  return `${currencyCode.toUpperCase()} ${(amount / 100).toFixed(2)}`
+  return `${currencyCode.toUpperCase()} ${moneyString(amount)}`
 }
 
 function gatewayName(providerId: string): string {
@@ -153,7 +153,7 @@ export type ReconcileDeps = {
   authorizeSession(sessionId: string): Promise<void>
   /** The order_transaction rows core adds after authorising (reference "capture"). Skips existing ones. */
   recordOrderTransactions(orderId: string, sessionId: string): Promise<void>
-  /** Sum of the order's transactions, in minor units: what admin reads as paid. */
+  /** Sum of the order's transactions, in whole units: what admin reads as paid. */
   paidAmount(orderId: string): Promise<number>
   emitOrderPlaced(orderId: string): Promise<void>
   sentry(event: SentryEvent): Promise<unknown>
@@ -216,7 +216,7 @@ async function repair(
   const order = await deps.loadOrder(orderId)
   if (!order) throw new Error(`order ${orderId} could not be read`)
   if (order.status === "canceled") return "order-canceled"
-  if (order.total !== target.amount || order.currencyCode.toLowerCase() !== target.currencyCode) {
+  if (!sameMoney(order.total, target.amount) || order.currencyCode.toLowerCase() !== target.currencyCode) {
     throw new PermanentError(
       `amounts differ: order ${formatAmount(order.total, order.currencyCode)}, paid ${formatAmount(target.amount, target.currencyCode)}; not recording the payment`
     )
@@ -236,7 +236,7 @@ async function repair(
     next = { ...next, recorded: true }
     await save(next)
   }
-  if ((await deps.paidAmount(orderId)) < target.amount || (await deps.recheck(p.sessionId))) {
+  if (toMinor(await deps.paidAmount(orderId)) < toMinor(target.amount) || (await deps.recheck(p.sessionId))) {
     throw new PermanentError("the repair ran but the order still does not read as paid")
   }
   // The lost run never reached its order.placed: confirmation mail, invoice,

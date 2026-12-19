@@ -4,11 +4,11 @@ import { formatPrice } from './cart-context'
 
 describe('formatPrice', () => {
   it('formats ZAR', () => {
-    expect(formatPrice(16500, 'zar').replace(/\u00a0/g, ' ')).toBe('R165,00')
+    expect(formatPrice(165, 'zar').replace(/\u00a0/g, ' ')).toBe('R165,00')
   })
 
   it('formats USD', () => {
-    expect(formatPrice(16500, 'usd')).toBe('$165.00')
+    expect(formatPrice(165, 'usd')).toBe('$165.00')
   })
 
   // Medusa omits per-line subtotal/total unless asked for by name. Before the

@@ -149,9 +149,9 @@ async function loadMatrix(regionId) {
       const productType = p.metadata?.product_type ?? null
       const categories = (p.categories ?? []).map((c) => c.handle).join('|')
       for (const v of p.variants ?? []) {
-        // Store amounts are in cents on this install (R1995,00 arrives as 199500).
-        const cents = v.calculated_price?.calculated_amount ?? null
-        const amount = cents === null ? null : cents / 100
+        // Store amounts are whole units (R1995,00 arrives as 1995) since Dec 2026.
+        const raw = v.calculated_price?.calculated_amount ?? null
+        const amount = raw === null ? null : Math.round(Number(raw) * 100) / 100
         rows.push({
           product_id: p.id,
           product: p.title,

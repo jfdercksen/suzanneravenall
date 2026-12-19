@@ -8,6 +8,7 @@ import { maxQuantity } from '@/components/cart/cartRules'
 import { getSpotsInfo } from '@/lib/inventory/spots'
 import { isCapacityLimitedHandle } from '@/lib/inventory/group-sessions'
 import { isComingSoonVariant } from './productKind'
+import { roundMoney } from '@/lib/money'
 import type { MedusaVariant } from '@/types/medusa'
 
 // The price in the buyer's currency, or null. Never another currency's price:
@@ -15,7 +16,7 @@ import type { MedusaVariant } from '@/types/medusa'
 // rand figure or a converted one (D021, Johan's rule).
 export function getPriceForCurrency(variant: MedusaVariant, currencyCode: string): number | null {
   const match = (variant.prices ?? []).find((p) => p.currency_code === currencyCode.toLowerCase())
-  return match ? match.amount / 100 : null
+  return match ? roundMoney(match.amount) : null
 }
 
 function formatVariantPrice(amount: number, currencyCode: string): string {

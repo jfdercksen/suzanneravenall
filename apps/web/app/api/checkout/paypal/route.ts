@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { logError } from '@/lib/log'
+import { moneyString, toMinor } from '@/lib/money'
+import { cartPredatesWholeUnits, STALE_CART_MESSAGE } from '@/lib/cart/whole-units'
 import { cartUrl, isPayPalCurrency, medusaHeaders, type StoreCart } from '@/lib/paypal'
 
 // Creates the PayPal order for a cart. The amount and currency are read from
@@ -96,8 +98,13 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     )
   }
-  const totalCents = Number(cart.total)
-  if (!Number.isFinite(totalCents) || totalCents <= 0) {
+  // A cart started while prices were still in cents would charge 100 times over.
+  if (cartPredatesWholeUnits(cart)) {
+    return NextResponse.json({ error: STALE_CART_MESSAGE, staleCart: true }, { status: 409 })
+  }
+  // The cart total is whole units of its currency (230 = $230.00).
+  const totalCents = toMinor(cart.total)
+  if (totalCents <= 0) {
     return NextResponse.json({ error: 'This cart has nothing to pay' }, { status: 400 })
   }
 
@@ -105,7 +112,7 @@ export async function POST(req: NextRequest) {
     ? 'https://api-m.sandbox.paypal.com'
     : 'https://api-m.paypal.com'
 
-  const amountValue = (totalCents / 100).toFixed(2)
+  const amountValue = moneyString(cart.total)
   const currencyCode = String(cart.currency_code).toUpperCase()
   const itemName = parsed.itemName.slice(0, 127)
 
@@ -122,8 +129,10 @@ export async function POST(req: NextRequest) {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         // Keyed on the amount too: a cart whose total changed must get a new
-        // order, not PayPal's replay of the old one at the old amount.
-        'PayPal-Request-Id': `sr-${cartId}-${totalCents}-${currencyCode}`,
+        // order, not PayPal's replay of the old one at the old amount. The
+        // amount is in cents; "-u" marks keys made after the switch to whole
+        // units, so no key can match one made from a cents total before it.
+        'PayPal-Request-Id': `sr-${cartId}-${totalCents}-${currencyCode}-u`,
       },
       body: JSON.stringify({
         intent: 'CAPTURE',

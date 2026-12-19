@@ -20,6 +20,7 @@
 
 import {
   IntegrationError,
+  roundMoney,
   fetchWithRetry,
   isDryRun,
   maskEmail,
@@ -212,12 +213,11 @@ export const SAGE_ORDER_FIELDS = [
 ]
 
 /**
- * The one place an amount changes unit. This shop holds minor units (cents) for
- * ZAR and USD: 249000 = R2490.00 (orders.ts, InvoiceDocument). Everything after
- * this (payload, web route, template, CSV) is in major units and never divided again.
+ * The one place an amount is read. The shop holds whole units of the order's
+ * currency (2490 = R2,490.00); this reads the BigNumber and rounds to the cent.
  */
 export function money(value: AmountLike): number {
-  return Math.round(toAmount(value)) / 100
+  return roundMoney(toAmount(value))
 }
 
 function str(v: unknown): string {
@@ -294,7 +294,7 @@ export function toOrderRow(order: OrderLike): SageOrderRow | null {
         variantTitle: str(item.variant?.title) || null,
         quantity,
         unitAmount: unit,
-        lineTotal: Math.round(unit * quantity * 100) / 100, // unit is already major units
+        lineTotal: roundMoney(unit * quantity),
         sageItemCode: typeof code === "string" && code.trim() ? code.trim() : null,
       }
     }),

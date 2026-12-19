@@ -94,7 +94,7 @@ export type SageDispatchAction = "enqueued" | "duplicate" | "shadow" | "dry-run"
  *   shadow, or a dry run  in-memory run with no Sage call (masked log only)
  *   code                durable job (idempotent per order), run at once
  * `rawOrder` is the Query graph order: the Sage job needs quantities and prices
- * in cents (converted to rand once, in the snapshot), which the shared OrderSnapshot does not carry.
+ * (whole units, read once in the snapshot), which the shared OrderSnapshot does not carry.
  */
 export async function dispatchSageInvoice(
   rawOrder: unknown,

@@ -310,7 +310,7 @@ describe('outages', () => {
         failures: { create: [down(), down()] },
       },
     })
-    await t.dispatch(graphOrder({ total: 166000 }))
+    await t.dispatch(graphOrder({ total: 1660 }))
     let job = t.store.all().find((j) => j.automation === 'vtiger_order')!
     expect(job).toMatchObject({ status: 'pending', state: { contactId: '12x188' } })
     expect(t.vtiger.contacts[0]!.cf_total_spend_zar).toBe('1760.00')

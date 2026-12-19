@@ -172,6 +172,9 @@ services:
       # Medusa's own dry-run switch, separate from the web app's
       # AUTOMATION_DRY_RUN so a shadow run here never pauses live lead sync.
       AUTOMATION_DRY_RUN: ${MEDUSA_AUTOMATION_DRY_RUN:-false}
+      # Time prices became whole units (printed by whole-units-2026-12-19.ts):
+      # older carts hold cents and get no recovery reminder.
+      WHOLE_UNITS_SINCE: ${WHOLE_UNITS_SINCE:-}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET:-}
       THINKIFIC_API_KEY: ${THINKIFIC_API_KEY:-}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
@@ -272,6 +275,8 @@ services:
       SESSION_TERMS_LIVE: ${SESSION_TERMS_LIVE:-false}
       SA_EXTRA_PUBLIC_HOLIDAYS: ${SA_EXTRA_PUBLIC_HOLIDAYS:-}
       AUTOMATION_DRY_RUN: ${AUTOMATION_DRY_RUN:-false}
+      # Carts started before this time hold cents: checkout refuses them.
+      WHOLE_UNITS_SINCE: ${WHOLE_UNITS_SINCE:-}
       INTERNAL_WEBHOOK_SECRET: ${INTERNAL_WEBHOOK_SECRET:-}
       VIBE_MARKETING_WEBHOOK_URL: ${VIBE_MARKETING_WEBHOOK_URL:-}
       CALCOM_WEBHOOK_SECRET: ${CALCOM_WEBHOOK_SECRET}

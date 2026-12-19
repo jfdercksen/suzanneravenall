@@ -32,7 +32,7 @@ function order(over: Record<string, unknown> = {}) {
     created_at: "2026-11-23T12:03:00Z",
     currency_code: "zar",
     email: "buyer@example.com",
-    total: { numeric: 150000 },
+    total: { numeric: 1500 },
     discount_total: 0,
     metadata: { payfast_payment_id: "PF123" },
     customer: { email: "Buyer@Example.com", first_name: "Jane", last_name: "Doe" },
@@ -41,7 +41,7 @@ function order(over: Record<string, unknown> = {}) {
       {
         title: "Fallback title",
         quantity: 2,
-        unit_price: { numeric: 75000 },
+        unit_price: { numeric: 750 },
         adjustments: [],
         variant: { title: "Online", metadata: { sage_item_code: "RRP-01" }, product: { title: "Rapid Repatterning" } },
       },
@@ -191,17 +191,18 @@ describe("the list", () => {
     })
   })
 
-  it("converts cents to major units exactly once: 249000 ZAR is 2490.00, 23000 USD is 230.00", async () => {
-    const zar = order({ total: 249000, items: [{ title: "T", quantity: 1, unit_price: 249000, adjustments: [], variant: null }] })
-    const usd = order({ id: "o9", display_id: 9, currency_code: "usd", total: 23000, items: [{ title: "T", quantity: 1, unit_price: 23000, adjustments: [], variant: null }] })
+  it("reads whole units without converting: 2490 ZAR is 2490.00, 230 USD is 230.00", async () => {
+    const zar = order({ total: 2490, items: [{ title: "T", quantity: 1, unit_price: 2490, adjustments: [], variant: null }] })
+    const usd = order({ id: "o9", display_id: 9, currency_code: "usd", total: 230, items: [{ title: "T", quantity: 1, unit_price: 230, adjustments: [], variant: null }] })
     const h = harness({ orders: [zar, usd] })
     await runSageOrderList(h.deps)
     const [a, b] = h.sent[0]!.orders
     expect([a!.total, a!.items[0]!.unitAmount, a!.items[0]!.lineTotal]).toEqual([2490, 2490, 2490])
     expect([b!.total, b!.currency]).toEqual([230, "USD"])
-    expect(money(249000)).toBe(2490)
-    expect(money({ numeric: 249000 })).toBe(2490)
-    expect(money("23000")).toBe(230)
+    expect(money(2490)).toBe(2490)
+    expect(money({ numeric: 2490 })).toBe(2490)
+    expect(money("230")).toBe(230)
+    expect(money(14.875)).toBe(14.88)
     expect(money(null)).toBe(0)
   })
 
@@ -214,7 +215,7 @@ describe("the list", () => {
 
   it("a USD order keeps USD", async () => {
     const h = harness({
-      orders: [order({ currency_code: "usd", total: 2000, payment_collections: [{ payment_sessions: [{ provider_id: "pp_paypal_paypal" }] }], metadata: { paypal_order_id: "PP9" } })],
+      orders: [order({ currency_code: "usd", total: 20, payment_collections: [{ payment_sessions: [{ provider_id: "pp_paypal_paypal" }] }], metadata: { paypal_order_id: "PP9" } })],
     })
     await runSageOrderList(h.deps)
     const row = h.sent[0]!.orders[0]!
@@ -226,9 +227,9 @@ describe("the list", () => {
 
   it("a voucher order shows the code and the discount", async () => {
     const o = order({
-      discount_total: 15000,
-      total: 135000,
-      items: [{ title: "T", quantity: 1, unit_price: 150000, adjustments: [{ code: "SPRING10" }, { code: "SPRING10" }], variant: { title: null, metadata: {}, product: { title: "T" } } }],
+      discount_total: 150,
+      total: 1350,
+      items: [{ title: "T", quantity: 1, unit_price: 1500, adjustments: [{ code: "SPRING10" }, { code: "SPRING10" }], variant: { title: null, metadata: {}, product: { title: "T" } } }],
     })
     const h = harness({ orders: [o] })
     await runSageOrderList(h.deps)
@@ -373,8 +374,8 @@ describe("run hour guard (L4)", () => {
 describe("findRefunds", () => {
   it("maps rows from any order and passes the window", async () => {
     const raw = vi.fn(async (_sql: string, _bindings?: unknown[]) => [
-      { id: "ref_1", amount: { numeric: 25000 }, note: " damaged ", created_at: "2026-11-23T08:00:00Z", currency_code: "usd", display_id: 7 },
-      { id: "ref_2", amount: 1000, note: null, created_at: "2026-11-23T09:00:00Z", currency_code: "zar", display_id: null },
+      { id: "ref_1", amount: { numeric: 250 }, note: " damaged ", created_at: "2026-11-23T08:00:00Z", currency_code: "usd", display_id: 7 },
+      { id: "ref_2", amount: 10, note: null, created_at: "2026-11-23T09:00:00Z", currency_code: "zar", display_id: null },
     ])
     const w = windowFor(NOW)
     const rows = await findRefunds({ raw }, w)

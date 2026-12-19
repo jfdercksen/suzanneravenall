@@ -12,7 +12,9 @@ import {
   membershipTierSlug,
   orderHasCourses,
   isInPersonSession,
+  roundMoney,
   sessionBookingUrl,
+  type AmountLike,
   type MembershipAccessFields,
   type MembershipLevel,
   type SessionLine,
@@ -1085,7 +1087,9 @@ export default async function orderPlacedHandler({
               firstName: typeof customer.first_name === 'string' ? customer.first_name : null,
               lastName: typeof customer.last_name === 'string' ? customer.last_name : null,
               productName: productNames || null,
-              orderTotal: typeof orderAny.total === 'number' ? orderAny.total / 100 : 0,
+              // The total is a BigNumber object, not a plain number, so the old
+              // typeof check sent 0 on every order. Whole units, to the cent.
+              orderTotal: roundMoney(orderAny.total as AmountLike),
               currency: typeof orderAny.currency_code === 'string' ? orderAny.currency_code : 'zar',
               platform: 'suzanneravenall',
             }),

@@ -16,8 +16,8 @@ vi.mock('@/lib/cart', () => ({
 }))
 
 const variants = [
-  { id: 'a', title: 'Live via Zoom', prices: [{ currency_code: 'zar', amount: 100000 }] },
-  { id: 'b', title: 'Self Study', prices: [{ currency_code: 'zar', amount: 50000 }] },
+  { id: 'a', title: 'Live via Zoom', prices: [{ currency_code: 'zar', amount: 1000 }] },
+  { id: 'b', title: 'Self Study', prices: [{ currency_code: 'zar', amount: 500 }] },
 ]
 
 describe('VariantSelector (site check M11, C1)', () => {
@@ -35,8 +35,8 @@ describe('VariantSelector (site check M11, C1)', () => {
 
 describe('VariantSelector coming soon (Suzanne, 12 Oct)', () => {
   const formats = [
-    { id: 'live', title: 'Live', prices: [{ currency_code: 'zar', amount: 150000 }] },
-    { id: 'rec', title: 'Recorded series', prices: [{ currency_code: 'zar', amount: 150000 }], metadata: { coming_soon: true } },
+    { id: 'live', title: 'Live', prices: [{ currency_code: 'zar', amount: 1500 }] },
+    { id: 'rec', title: 'Recorded series', prices: [{ currency_code: 'zar', amount: 1500 }], metadata: { coming_soon: true } },
   ]
 
   it('replaces Add to Cart with a disabled Coming Soon button for a coming-soon format', () => {
@@ -105,7 +105,7 @@ describe('VariantSelector add-to-cart feedback (KI066)', () => {
 describe('VariantSelector after an add, per quantity rule (review note)', () => {
   it('offers Add another for the book, which allows more than one per order', async () => {
     const { fireEvent, waitFor } = await import('@testing-library/react')
-    const book = [{ id: 'book', title: 'Paperback', prices: [{ currency_code: 'zar', amount: 35000 }] }]
+    const book = [{ id: 'book', title: 'Paperback', prices: [{ currency_code: 'zar', amount: 350 }] }]
     const cartLib = await import('@/lib/cart')
     vi.mocked(cartLib.useCart).mockReturnValue({
       cart: {
@@ -122,8 +122,8 @@ describe('VariantSelector after an add, per quantity rule (review note)', () => 
 
 describe('VariantSelector price per region (D021)', () => {
   const priced = [
-    { id: 'live', title: 'Live', prices: [{ currency_code: 'zar', amount: 531500 }, { currency_code: 'usd', amount: 55500 }] },
-    { id: 'self', title: 'Self Study', prices: [{ currency_code: 'zar', amount: 310000 }] },
+    { id: 'live', title: 'Live', prices: [{ currency_code: 'zar', amount: 5315 }, { currency_code: 'usd', amount: 555 }] },
+    { id: 'self', title: 'Self Study', prices: [{ currency_code: 'zar', amount: 3100 }] },
   ]
 
   it('shows the dollar price and the buy button to a USD visitor', () => {

@@ -32,7 +32,7 @@ function stuck418(overrides: Partial<StuckPayment> = {}): StuckPayment {
     cartCompletedAt: '2026-10-21T11:36:35.563Z',
     orderId: 'order_418',
     orderDisplayId: 418,
-    amount: 2000,
+    amount: 20,
     currencyCode: 'usd',
     gatewayRef: '18G91680HK3897214',
     updatedAt: '2026-10-22T09:50:00.000Z',
@@ -72,7 +72,7 @@ function harness(opts: HarnessOpts = {}) {
       return sessionId === 'payses_418' ? current : null
     }),
     loadOrder: vi.fn(async () =>
-      opts.order === undefined ? { id: 'order_418', status: 'pending', total: 2000, currencyCode: 'usd' } : opts.order
+      opts.order === undefined ? { id: 'order_418', status: 'pending', total: 20, currencyCode: 'usd' } : opts.order
     ),
     completeCart: vi.fn(async () => {
       if (opts.completeError) throw new Error(opts.completeError)
@@ -82,7 +82,7 @@ function harness(opts: HarnessOpts = {}) {
       repaired = true
     }),
     recordOrderTransactions: vi.fn(async () => {}),
-    paidAmount: vi.fn(async () => (repaired && !opts.stillStuckAfterRepair ? 2000 : 0)),
+    paidAmount: vi.fn(async () => (repaired && !opts.stillStuckAfterRepair ? 20 : 0)),
     emitOrderPlaced: vi.fn(async () => {
       if (emitFailures > 0) {
         emitFailures -= 1
@@ -137,7 +137,7 @@ describe('findStuckPayments', () => {
           session_id: 'payses_418',
           provider_id: 'pp_paypal_paypal',
           payment_collection_id: 'pay_col_418',
-          amount: '2000',
+          amount: '20',
           currency_code: 'USD',
           updated_at: new Date('2026-10-21T11:36:31.342Z'),
           gateway_ref: '18G91680HK3897214',
@@ -168,7 +168,7 @@ describe('findStuckPayments', () => {
         cartCompletedAt: '2026-10-21T11:36:35.563Z',
         orderId: 'order_418',
         orderDisplayId: 418,
-        amount: 2000,
+        amount: 20,
         currencyCode: 'usd',
         gatewayRef: '18G91680HK3897214',
         updatedAt: '2026-10-21T11:36:31.342Z',
@@ -263,7 +263,7 @@ describe('payment reconcile job', () => {
   })
 
   it('does not record a payment whose amount differs from the order, and alerts', async () => {
-    const h = harness({ order: { id: 'order_418', status: 'pending', total: 2500, currencyCode: 'usd' } })
+    const h = harness({ order: { id: 'order_418', status: 'pending', total: 25, currencyCode: 'usd' } })
     const res = await reconcileStuckPayments([stuck418()], h.queue)
     expect(res.outcomes).toEqual(['dead'])
     expect(h.deps.authorizeSession).not.toHaveBeenCalled()
@@ -294,7 +294,7 @@ describe('payment reconcile job', () => {
     expect((await reconcileStuckPayments([stuck418()], resolved.queue)).outcomes).toEqual(['done'])
     expect(resolved.deps.authorizeSession).not.toHaveBeenCalled()
 
-    const canceled = harness({ order: { id: 'order_418', status: 'canceled', total: 2000, currencyCode: 'usd' } })
+    const canceled = harness({ order: { id: 'order_418', status: 'canceled', total: 20, currencyCode: 'usd' } })
     expect((await reconcileStuckPayments([stuck418()], canceled.queue)).outcomes).toEqual(['done'])
     expect(canceled.deps.authorizeSession).not.toHaveBeenCalled()
     expect(canceled.alerts).toEqual([])

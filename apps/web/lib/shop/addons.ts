@@ -237,7 +237,7 @@ export interface CartAddOnOffer extends AddOnPairing {
   title: string
   variantId: string
   variantTitle: string
-  /** In the cart's currency, cents. */
+  /** In the cart's currency, whole units (as the store keeps it). */
   amount: number
 }
 

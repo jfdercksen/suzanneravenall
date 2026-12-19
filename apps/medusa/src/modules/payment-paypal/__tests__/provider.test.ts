@@ -30,7 +30,7 @@ const valid = {
   capture_proof: proof('cart_1', 'ORDER1', 'CAP1', 55500, 'USD'),
 }
 
-async function initiate(data: Record<string, unknown>, amount: unknown = 55500, currency = 'usd') {
+async function initiate(data: Record<string, unknown>, amount: unknown = 555, currency = 'usd') {
   return provider.initiatePayment({ amount, currency_code: currency, data, context: {} } as never)
 }
 
@@ -47,15 +47,15 @@ describe('PayPal provider: captured session from the web capture route (D021)', 
   })
 
   it('accepts a BigNumber-like amount', async () => {
-    const out = await initiate(valid, { numeric: 55500 })
+    const out = await initiate(valid, { numeric: 555 })
     expect((out.data as { status: string }).status).toBe('captured')
   })
 
   it.each([
-    ['a forged proof', { ...valid, capture_proof: proof('cart_1', 'ORDER1', 'CAP1', 55500, 'USD', 'guess') }, 55500, 'usd'],
+    ['a forged proof', { ...valid, capture_proof: proof('cart_1', 'ORDER1', 'CAP1', 55500, 'USD', 'guess') }, 555, 'usd'],
     ['a proof for another amount than the cart', valid, 100, 'usd'],
-    ['a proof in another currency than the cart', valid, 55500, 'zar'],
-    ['no proof at all', { cart_id: 'cart_1' }, 55500, 'usd'],
+    ['a proof in another currency than the cart', valid, 555, 'zar'],
+    ['no proof at all', { cart_id: 'cart_1' }, 555, 'usd'],
   ])('refuses %s (falls through and needs a cart context)', async (_label, data, amount, currency) => {
     vi.stubGlobal('fetch', vi.fn())
     await expect(initiate(data, amount, currency)).rejects.toThrow('cart_id is required')
@@ -85,7 +85,7 @@ describe('PayPal provider: captured session from the web capture route (D021)', 
       return { ok: true, json: async () => ({ id: 'REF1' }), text: async () => '' }
     })
     vi.stubGlobal('fetch', fetchMock)
-    const out = await provider.refundPayment({ amount: 55500, data: { orderId: 'ORDER1', captureId: 'CAP1', currencyCode: 'USD' } } as never)
+    const out = await provider.refundPayment({ amount: 555, data: { orderId: 'ORDER1', captureId: 'CAP1', currencyCode: 'USD' } } as never)
     expect((out.data as { refund_id: string }).refund_id).toBe('REF1')
     const urls = fetchMock.mock.calls.map((c) => String(c[0]))
     expect(urls.some((u) => u.includes('/v2/payments/captures/CAP1/refund'))).toBe(true)
@@ -100,9 +100,29 @@ describe('PayPal provider: captured session from the web capture route (D021)', 
       return { ok: true, json: async () => ({ id: 'REF2', status: 'COMPLETED' }), text: async () => '' }
     })
     vi.stubGlobal('fetch', fetchMock)
-    await provider.refundPayment({ amount: { numeric: 2000 }, data: { captureId: 'CAP1', currencyCode: 'USD' } } as never)
+    await provider.refundPayment({ amount: { numeric: 20 }, data: { captureId: 'CAP1', currencyCode: 'USD' } } as never)
     const call = fetchMock.mock.calls.find((c) => String(c[0]).includes('/refund')) as unknown as [string, RequestInit]
     expect(JSON.parse(String(call[1].body))).toEqual({ amount: { value: '20.00', currency_code: 'USD' } })
+  })
+
+  it('refunds a raw amount ({ value, precision }) as that amount, never as a full refund', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith('/v1/oauth2/token')) return { ok: true, json: async () => ({ access_token: 't' }) }
+      return { ok: true, json: async () => ({ id: 'REF3' }), text: async () => '' }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    await provider.refundPayment({ amount: { value: '230', precision: 20 }, data: { captureId: 'CAP1', currencyCode: 'USD' } } as never)
+    const call = fetchMock.mock.calls.find((c) => String(c[0]).includes('/refund')) as unknown as [string, RequestInit]
+    expect(JSON.parse(String(call[1].body))).toEqual({ amount: { value: '230.00', currency_code: 'USD' } })
+  })
+
+  it('refuses an amount it cannot read instead of refunding the whole capture', async () => {
+    const fetchMock = vi.fn(async (_url: string) => ({ ok: true, json: async () => ({ access_token: 't' }), text: async () => '' }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(
+      provider.refundPayment({ amount: { something: 'else' }, data: { captureId: 'CAP1', currencyCode: 'USD' } } as never),
+    ).rejects.toThrow(/could not be read/)
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('/refund'))).toBe(false)
   })
 
   it('throws when PayPal refuses the refund, so Medusa does not record one', async () => {

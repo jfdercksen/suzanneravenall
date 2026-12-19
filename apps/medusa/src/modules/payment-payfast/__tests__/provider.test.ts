@@ -20,7 +20,7 @@ const provider = new PayFastPaymentProvider({}, {
 const proof = (cart: string, pf: string, cents: number, key = PASS) =>
   createHmac('sha256', key).update(`${cart}:${pf}:${cents}`).digest('hex')
 
-async function statusFor(data: Record<string, unknown>, amount: unknown = 16500) {
+async function statusFor(data: Record<string, unknown>, amount: unknown = 165) {
   const out = await provider.initiatePayment({ amount, currency_code: 'zar', data, context: {} } as never)
   return (out.data as { status: string }).status
 }
@@ -32,7 +32,7 @@ describe('PayFast provider session authorisation', () => {
 
   it('accepts a BigNumber-like amount', async () => {
     expect(
-      await statusFor({ cart_id: 'cart_1', pf_payment_id: '9', amount_cents: 16500, itn_proof: proof('cart_1', '9', 16500) }, { numeric: 16500 })
+      await statusFor({ cart_id: 'cart_1', pf_payment_id: '9', amount_cents: 16500, itn_proof: proof('cart_1', '9', 16500) }, { numeric: 165 })
     ).toBe('authorized')
   })
 
@@ -55,7 +55,7 @@ describe('PayFast provider session authorisation', () => {
 
 describe('PayFast provider authorisation and capture (KI086)', () => {
   async function authorizeFor(data: Record<string, unknown>) {
-    const session = await provider.initiatePayment({ amount: 16500, currency_code: 'zar', data, context: {} } as never)
+    const session = await provider.initiatePayment({ amount: 165, currency_code: 'zar', data, context: {} } as never)
     return provider.authorizePayment({ data: session.data, context: {} } as never)
   }
 
@@ -88,7 +88,7 @@ describe('PayFast provider authorisation and capture (KI086)', () => {
 describe('PayFast provider updatePayment (KI086)', () => {
   it('re-checks the proof, so an update with a forged proof never reaches captured', async () => {
     const out = await provider.updatePayment({
-      amount: 16500,
+      amount: 165,
       currency_code: 'zar',
       data: { cart_id: 'cart_1', pf_payment_id: '9', amount_cents: 16500, itn_proof: proof('cart_1', '9', 16500, 'guess'), status: 'captured' },
       context: {},

@@ -32,7 +32,7 @@ export interface SearchResultItem {
   subtitle: string
   url: string
   thumbnail: string | null
-  /** Cents per currency; the result shows the visitor's only (D021). */
+  /** Whole units per currency; the result shows the visitor's only (D021). */
   price_zar: number | null
   price_usd: number | null
   /** Badge text for results without a price, e.g. "Page" or "Article". */

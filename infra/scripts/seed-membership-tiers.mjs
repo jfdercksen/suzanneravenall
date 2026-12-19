@@ -180,8 +180,8 @@ async function seedTiers(auth, collectionId) {
     }
 
     const prices = []
-    if (tier.zarPrice >= 0) prices.push({ currency_code: 'zar', amount: tier.zarPrice * 100 })
-    if (tier.usdPrice > 0) prices.push({ currency_code: 'usd', amount: tier.usdPrice * 100 })
+    if (tier.zarPrice >= 0) prices.push({ currency_code: 'zar', amount: tier.zarPrice })
+    if (tier.usdPrice > 0) prices.push({ currency_code: 'usd', amount: tier.usdPrice })
 
     const body = JSON.stringify({
       title: tier.title,

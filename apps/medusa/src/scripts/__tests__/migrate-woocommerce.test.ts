@@ -9,7 +9,7 @@ import {
   computeMissingVariants,
   variantManagesInventory,
   getSkipReason,
-  priceInCents,
+  shopPrice,
 } from "../migrate-woocommerce"
 import type { ConsolidationEntry, WcProduct } from "../migrate-woocommerce"
 
@@ -229,8 +229,9 @@ describe("buildConsolidatedPayload", () => {
     expect(payload.title).toBe("Email Support")
     expect(payload.collection_id).toBe("col_123")
     expect(payload.description).not.toBe("")
-    expect(payload.variants[0]?.prices[0]).toEqual({ amount: 20000, currency_code: "zar" })
-    expect(priceInCents(5315)).toBe(531500)
+    expect(payload.variants[0]?.prices[0]).toEqual({ amount: 200, currency_code: "zar" })
+    expect(shopPrice(5315)).toBe(5315)
+    expect(shopPrice(17.505)).toBe(17.51)
   })
 
   it("keeps empty descriptions for pre-KI006 entries (curated elsewhere)", () => {

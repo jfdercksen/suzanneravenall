@@ -24,8 +24,10 @@ export type OrderItemSnapshot = {
 export type OrderSnapshot = {
   id: string
   display_id?: number | string | null
-  /** Medusa amount in cents, as the site stores ZAR prices (R1 660 = 166000). */
+  /** Medusa amount in whole units of currency_code (R1 660 = 1660; cents until Dec 2026). */
   total?: number | null
+  /** "zar" or "usd". Missing on jobs queued before it was carried: read as rand. */
+  currency_code?: string | null
   created_at?: string | null
   email?: string | null
   customer?: { email?: string | null; first_name?: string | null; last_name?: string | null } | null

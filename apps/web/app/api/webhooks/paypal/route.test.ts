@@ -35,7 +35,7 @@ function makeEvent(value: string, currency = 'USD', eventType = 'PAYMENT.CAPTURE
 
 // Answers PayPal OAuth, signature verification, the Medusa cart GET and /complete.
 function makeFetchMock({
-  cartTotal = 4900,
+  cartTotal = 49,
   cartCurrency = 'usd',
   cartOk = true,
   completedAt = null as string | null,

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import { AbstractPaymentProvider } from '@medusajs/framework/utils'
+import { moneyString, roundMoney, toMinor, type AmountLike } from '@suzanne/integrations'
 import type {
   InitiatePaymentInput,
   InitiatePaymentOutput,
@@ -32,11 +33,8 @@ import type { PayPalOptions, PayPalSessionData, PayPalWebhookEvent } from './typ
 // secret, which only our servers hold, so a session is marked captured only
 // for a payment we verified, at the amount and in the currency the cart costs
 // (D021; same pattern as the PayFast ITN proof, KI086).
-function amountOf(amount: unknown): number {
-  return amount && typeof amount === 'object' && 'numeric' in (amount as Record<string, unknown>)
-    ? Number((amount as { numeric: unknown }).numeric)
-    : Number(amount)
-}
+// Session and refund amounts are whole units (Medusa); proofs and the PayPal
+// API use cents or "230.00" strings, converted only through @suzanne/integrations money.
 
 export function captureProofValid(
   data: Record<string, unknown> | undefined,
@@ -54,8 +52,7 @@ export function captureProofValid(
   const amountCents = Number(data['amount_cents'])
   if (!cartId || !captureId || !currency || !proof || !Number.isFinite(amountCents)) return false
   if (currency !== currencyCode.toUpperCase()) return false
-  const amountNum = amountOf(amount)
-  if (!Number.isFinite(amountNum) || Math.round(amountNum) !== Math.round(amountCents)) return false
+  if (toMinor(amount as AmountLike) !== Math.round(amountCents)) return false
   const expected = createHmac('sha256', secret)
     .update(`${cartId}:${orderId}:${captureId}:${amountCents}:${currency}`)
     .digest('hex')
@@ -138,7 +135,7 @@ class PayPalPaymentProvider extends AbstractPaymentProvider<PayPalOptions> {
         127
       )
 
-    const amountValue = (Number(amount) / 100).toFixed(2)
+    const amountValue = moneyString(amount as AmountLike)
     const currencyCode = currency_code.toUpperCase()
     const returnUrl = `${this.options_.siteUrl}/checkout/confirmation?gateway=paypal&cartId=${cartId}`
     const cancelUrl = `${this.options_.siteUrl}/cart`
@@ -151,7 +148,9 @@ class PayPalPaymentProvider extends AbstractPaymentProvider<PayPalOptions> {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
-          'PayPal-Request-Id': `medusa-${cartId}`,
+          // Carries the amount: PayPal replays a known key for about 72 hours, so a
+          // cart whose total changed (or the cents-to-units switch) gets a new order.
+          'PayPal-Request-Id': `medusa-${cartId}-${toMinor(amount as AmountLike)}-${currencyCode}-u`,
         },
         body: JSON.stringify({
           intent: 'CAPTURE',
@@ -298,20 +297,34 @@ class PayPalPaymentProvider extends AbstractPaymentProvider<PayPalOptions> {
       }
     }
 
-    // Medusa passes a BigNumber ({ numeric }), not a number: Number() on it
-    // gave NaN and PayPal refused "value":"NaN".
-    const cents = input.amount === undefined || input.amount === null ? NaN : amountOf(input.amount)
-    const refundBody = Number.isFinite(cents) && cents > 0
-      ? { amount: { value: (cents / 100).toFixed(2), currency_code: (sessionData.currencyCode ?? 'USD').toUpperCase() } }
+    // Medusa passes a BigNumber ({ numeric }) in whole units (230 = $230.00),
+    // not a number: Number() on it gave NaN and PayPal refused "value":"NaN".
+    // An amount that reads as 0 must never fall through to a FULL refund (an
+    // empty body refunds the whole capture at PayPal): only a missing amount does.
+    const hasAmount = input.amount !== undefined && input.amount !== null
+    const minor = hasAmount ? toMinor(input.amount as AmountLike) : 0
+    if (hasAmount && minor <= 0) {
+      throw new Error('PayPal refund: the refund amount could not be read; nothing was refunded')
+    }
+    const refundBody = minor > 0
+      ? { amount: { value: moneyString(input.amount as AmountLike), currency_code: (sessionData.currencyCode ?? 'USD').toUpperCase() } }
       : {}
+
+    // Idempotency: one PayPal refund per refund the staff member records. The
+    // key used to be capture + amount, so a second, deliberate refund of the
+    // same amount reused the first key: PayPal returned the first refund and
+    // moved no money while Medusa recorded two. The count of refunds already
+    // made on this payment (kept in its data) tells them apart; a Medusa retry
+    // of the same refund, before the data is saved, still reuses its key.
+    const priorRefunds = Number((input.data as Record<string, unknown> | undefined)?.['refund_count'] ?? 0)
+    const refundSeq = (Number.isInteger(priorRefunds) && priorRefunds > 0 ? priorRefunds : 0) + 1
 
     const refundRes = await fetch(`${this.apiBase}/v2/payments/captures/${captureId}/refund`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        // One refund per capture and amount, even if Medusa retries.
-        'PayPal-Request-Id': `sr-refund-${captureId}-${Number.isFinite(cents) ? cents : 'full'}`,
+        'PayPal-Request-Id': `sr-refund-${captureId}-${minor > 0 ? minor : 'full'}-${refundSeq}`,
       },
       body: JSON.stringify(refundBody),
     })
@@ -328,6 +341,7 @@ class PayPalPaymentProvider extends AbstractPaymentProvider<PayPalOptions> {
         ...(input.data ?? {}),
         refund_id: refundData.id,
         refund_status: refundData.status,
+        refund_count: refundSeq,
       },
     }
   }
@@ -381,7 +395,8 @@ class PayPalPaymentProvider extends AbstractPaymentProvider<PayPalOptions> {
           action: 'authorized',
           data: {
             session_id: `paypal_${cartId}`,
-            amount: Math.round(parseFloat(amountValue) * 100),
+            // PayPal sends "230.00"; the shop keeps whole units.
+            amount: roundMoney(parseFloat(amountValue)),
           },
         }
       }

@@ -21,7 +21,7 @@ function makeRequest(body: unknown): Request {
 const BASE_CART = {
   id: 'cart_1',
   email: 'buyer@example.com',
-  total: 4900,
+  total: 49,
   currency_code: 'usd',
   items: [{ id: 'item_1' }],
   completed_at: null,
@@ -118,7 +118,7 @@ describe('POST /api/checkout/paypal', () => {
   })
 
   it('rejects a ZAR cart with 400 and never creates a PayPal order', async () => {
-    const fetchMock = makeFetchMock({ cart: { ...BASE_CART, currency_code: 'zar', total: 199500 } })
+    const fetchMock = makeFetchMock({ cart: { ...BASE_CART, currency_code: 'zar', total: 1995 } })
     vi.stubGlobal('fetch', fetchMock)
     const res = await POST(
       makeRequest({ ...BASE_BODY, amountInCents: 199500, currencyCode: 'ZAR' }) as never,
@@ -173,5 +173,26 @@ describe('POST /api/checkout/paypal', () => {
     const data = (await res.json()) as { error: string }
     expect(data.error).toBe('Could not start the PayPal payment. Please try again shortly.')
     expect(data.error).not.toContain('OAuth')
+  })
+
+  it('refuses with 409 staleCart, and calls no PayPal endpoint, for a cart started before WHOLE_UNITS_SINCE', async () => {
+    const previous = process.env.WHOLE_UNITS_SINCE
+    process.env.WHOLE_UNITS_SINCE = '2026-12-15T00:00:00Z'
+    try {
+      const fetchMock = makeFetchMock({
+        cart: { ...BASE_CART, total: 4900, created_at: '2026-12-10T08:00:00Z' },
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      const res = await POST(makeRequest(BASE_BODY) as never)
+      expect(res.status).toBe(409)
+      expect(await res.json()).toMatchObject({ staleCart: true })
+      // Only the Medusa cart read: no OAuth token, no order.
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(fetchMock.mock.calls[0]?.[0].toString()).toBe(`${MEDUSA_BASE}/store/carts/cart_1`)
+      expect(orderBody(fetchMock)).toBeNull()
+    } finally {
+      if (previous === undefined) delete process.env.WHOLE_UNITS_SINCE
+      else process.env.WHOLE_UNITS_SINCE = previous
+    }
   })
 })

@@ -49,7 +49,7 @@ export type ProductSearchDoc = {
   description: string | null
   thumbnail: string | null
   status: string | null
-  /** Lowest variant price per currency, in cents; null when none in that currency (D021). */
+  /** Lowest variant price per currency, in whole units; null when none in that currency (D021). */
   price_zar: number | null
   price_usd: number | null
   collection_id: string | null
@@ -69,7 +69,7 @@ export function offeredVariants(product: SearchProductInput): NonNullable<Search
   return (product.variants ?? []).filter((v) => saleStatusOf(v.metadata) !== 'retired')
 }
 
-/** The lowest variant price in one currency, in cents, or null. Never a converted price. */
+/** The lowest variant price in one currency, in whole units, or null. Never a converted price. */
 export function lowestPrice(product: SearchProductInput, currency: 'zar' | 'usd'): number | null {
   const prices = offeredVariants(product)
     .flatMap((v) => v.prices ?? [])

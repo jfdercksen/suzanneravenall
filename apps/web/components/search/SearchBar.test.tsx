@@ -60,8 +60,8 @@ function makeResults(overrides: Partial<SearchResultItem>[] = []): SearchResultI
     subtitle: `Subtitle ${i}`,
     url: `/shop/item-${i}`,
     thumbnail: null,
-    price_zar: 9900,
-    price_usd: 600,
+    price_zar: 99,
+    price_usd: 6,
     ...o,
   }))
 }
@@ -284,7 +284,7 @@ describe('SearchBar — results display', () => {
 
   it('renders result items when API returns data', async () => {
     const results = makeResults([
-      { title: 'Mindset Mastery', url: '/shop/mindset', price_zar: 49900 },
+      { title: 'Mindset Mastery', url: '/shop/mindset', price_zar: 499 },
     ])
     vi.stubGlobal('fetch', mockFetchWith(results))
 

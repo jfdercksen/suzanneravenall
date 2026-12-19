@@ -185,10 +185,10 @@ describe('ProgramDetailClient long-form pages (8 Nov copy)', () => {
 describe('ProgramDetailClient price in the visitor currency (L-USD3)', () => {
   const program = getProgramBySlug('resonance-repatterning-basic-5-series')!
   const withUsd = programPriceTexts(program, [
-    { id: 'v', title: 'Standard', prices: [{ currency_code: 'zar', amount: 1395000 }, { currency_code: 'usd', amount: 210500 }] },
+    { id: 'v', title: 'Standard', prices: [{ currency_code: 'zar', amount: 13950 }, { currency_code: 'usd', amount: 2105 }] },
   ])
   const withoutUsd = programPriceTexts(program, [
-    { id: 'v', title: 'Standard', prices: [{ currency_code: 'zar', amount: 1395000 }] },
+    { id: 'v', title: 'Standard', prices: [{ currency_code: 'zar', amount: 13950 }] },
   ])
 
   function renderIn(currency: string, texts = withUsd) {
@@ -283,14 +283,14 @@ describe('enrol links open the variant whose price the page shows (17 Nov)', () 
   ]
   // The review box's variants and prices for the two products (read 17 Nov).
   const level2 = [
-    { id: 'v_live', title: 'Live via Zoom', prices: zarUsd(1029500, 50000) },
-    { id: 'v_retaker', title: 'Live Retaker', prices: zarUsd(221500, 27500) },
-    { id: 'v_self', title: 'Self Study', prices: zarUsd(465000, 30000) },
+    { id: 'v_live', title: 'Live via Zoom', prices: zarUsd(10295, 500) },
+    { id: 'v_retaker', title: 'Live Retaker', prices: zarUsd(2215, 275) },
+    { id: 'v_self', title: 'Self Study', prices: zarUsd(4650, 300) },
   ]
   const together = [
-    { id: 'b_self', title: 'Self Study', prices: zarUsd(790500, 47500) },
-    { id: 'b_live', title: 'Live via Zoom', prices: zarUsd(1336000, 66000) },
-    { id: 'b_retaker', title: 'Live Retaker', prices: zarUsd(166000, 55500) },
+    { id: 'b_self', title: 'Self Study', prices: zarUsd(7905, 475) },
+    { id: 'b_live', title: 'Live via Zoom', prices: zarUsd(13360, 660) },
+    { id: 'b_retaker', title: 'Live Retaker', prices: zarUsd(1660, 555) },
   ]
   const program = getProgramBySlug('akashic-navigator-advanced')!
   const bundle = getBundleForSeries('akashic-navigator')!

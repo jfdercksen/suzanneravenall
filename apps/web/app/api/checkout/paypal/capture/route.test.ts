@@ -24,7 +24,7 @@ function makeRequest(body: unknown): Request {
 function makeFetchMock({
   capturedValue = '49.00',
   capturedCurrency = 'USD',
-  cartTotal = 4900,
+  cartTotal = 49,
   cartCurrency = 'usd',
   cartOk = true,
   sessionOk = true,
@@ -181,7 +181,7 @@ describe('POST /api/checkout/paypal/capture', () => {
 
   describe('Medusa payment session (D021)', () => {
     it('opens a captured PayPal session with a proof keyed on the client secret before completing', async () => {
-      const fetchMock = makeFetchMock({ capturedValue: '555.00', cartTotal: 55500 })
+      const fetchMock = makeFetchMock({ capturedValue: '555.00', cartTotal: 555 })
       vi.stubGlobal('fetch', fetchMock)
       const res = await POST(makeRequest({ orderId: ORDER_ID, cartId: 'cart_1' }) as never)
       expect(res.status).toBe(200)

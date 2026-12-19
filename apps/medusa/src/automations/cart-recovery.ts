@@ -100,6 +100,7 @@ export const CART_FIELDS = [
   "id",
   "email",
   "completed_at",
+  "created_at",
   "currency_code",
   "total",
   "items.*",
@@ -125,6 +126,7 @@ export interface CartSnapshot {
   id: string
   email?: string | null
   completed_at?: string | Date | null
+  created_at?: string | Date | null
   customer?: CartName | null
   billing_address?: CartName | null
   shipping_address?: CartName | null
@@ -181,9 +183,23 @@ export function cartPayload(cart: CartSnapshot, env: Record<string, string | und
   }
 }
 
-/** Worth a reminder sequence: has an address to write to, is not ordered, is not empty. */
-export function isRecoverable(cart: CartSnapshot | null): cart is CartSnapshot {
-  return !!cart && !cart.completed_at && !!cart.email && (cart.items?.length ?? 0) > 0
+/**
+ * True for a cart made before the switch to whole units (WHOLE_UNITS_SINCE, an
+ * ISO time set in the switch-over window). Its line prices were copied in
+ * cents when the items were added, so a reminder would quote R166,000 for a
+ * R1,660 programme: such a cart is never chased. Unset = no cut-off.
+ */
+export function predatesWholeUnits(cart: CartSnapshot, env: Record<string, string | undefined> = process.env): boolean {
+  const since = Date.parse((env.WHOLE_UNITS_SINCE ?? "").trim())
+  if (!Number.isFinite(since)) return false
+  const created = cart.created_at ? new Date(cart.created_at).getTime() : NaN
+  // No creation time on a cart read after the cut-off was set: treat it as old, never mail a wrong price.
+  return !Number.isFinite(created) || created < since
+}
+
+/** Worth a reminder sequence: has an address to write to, is not ordered, is not empty, is not from before whole units. */
+export function isRecoverable(cart: CartSnapshot | null, env: Record<string, string | undefined> = process.env): cart is CartSnapshot {
+  return !!cart && !cart.completed_at && !!cart.email && (cart.items?.length ?? 0) > 0 && !predatesWholeUnits(cart, env)
 }
 
 // ---------------------------------------------------------------------------
@@ -324,6 +340,10 @@ export function cartRecoveryEmailHandler(deps: CartRecoveryDeps): AutomationHand
         // Reopened by recordActivity when the cart fills up again.
         await store.finish(cartId, "stopped", "cart_empty")
         return { result: { skipped: "cart_empty" } }
+      }
+      if (predatesWholeUnits(cart)) {
+        await store.finish(cartId, "stopped", "predates_whole_units")
+        return { result: { skipped: "predates_whole_units" } }
       }
 
       const body = { ...cartPayload(cart), email: cart.email || row.email, firstName: firstNameOf(cart) || row.first_name || "", template }

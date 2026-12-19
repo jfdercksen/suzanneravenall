@@ -11,6 +11,7 @@
 import type { Program } from '@/data/programs'
 import type { ProductVariant } from '@/types/medusa'
 import { formatDisplayPrice } from '@/components/shop/shopCatalogue'
+import { fromMinor, toMinor } from '@/lib/money'
 
 export const PRICE_ON_REQUEST = 'Price on request'
 
@@ -30,9 +31,10 @@ function formatRand(amount: number): string {
   return `R${amount.toLocaleString('en-US')}`
 }
 
+/** The variant's price in cents. Medusa holds whole units (13950 = R13,950); cents here keep comparisons exact. */
 function amountIn(variant: ProductVariant, currency: string): number | null {
   const price = variant.prices.find((p) => p.currency_code.toLowerCase() === currency)
-  return price ? price.amount : null
+  return price ? toMinor(price.amount) : null
 }
 
 /**
@@ -69,7 +71,7 @@ export function programPriceTexts(program: Program, variants: ProductVariant[] |
 function textsFor(zarCents: number | null, usdCents: number | null): ProgramPriceTexts {
   return {
     zar: zarCents !== null ? formatRand(zarCents / 100) : PRICE_ON_REQUEST,
-    usd: usdCents !== null ? formatDisplayPrice({ amount: usdCents, currency_code: 'usd' }) : PRICE_ON_REQUEST,
+    usd: usdCents !== null ? formatDisplayPrice({ amount: fromMinor(usdCents), currency_code: 'usd' }) : PRICE_ON_REQUEST,
     zarCents,
     usdCents,
   }

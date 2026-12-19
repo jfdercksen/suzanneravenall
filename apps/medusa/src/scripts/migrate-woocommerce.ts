@@ -1019,13 +1019,14 @@ function buildRedirectMap(): RedirectEntry[] {
 
 // ── Payload builders ──────────────────────────────────────────────────────────
 
-function priceInCents(zarAmount: number): number {
-  return Math.round(zarAmount * 100)
+// The shop keeps whole units since Dec 2026 (R5315 is 5315, not 531500).
+function shopPrice(zarAmount: number): number {
+  return Math.round(zarAmount * 100) / 100
 }
 
-function priceStrInCents(priceStr: string): number {
+function shopPriceStr(priceStr: string): number {
   const parsed = parseFloat(priceStr)
-  return isNaN(parsed) || parsed < 0 ? 0 : Math.round(parsed * 100)
+  return isNaN(parsed) || parsed < 0 ? 0 : shopPrice(parsed)
 }
 
 function buildConsolidatedPayload(
@@ -1038,7 +1039,7 @@ function buildConsolidatedPayload(
 
   const variants: MedusaVariantInput[] = entry.variants.map((v) => ({
     title: v.label,
-    prices: [{ amount: priceInCents(v.price_zar), currency_code: "zar" }],
+    prices: [{ amount: shopPrice(v.price_zar), currency_code: "zar" }],
     options: { Option: v.label },
     // Only group-session "Live" seats are capacity-limited (12-seat cap).
     // Gate on program_type — other programs also have "Live via Zoom"
@@ -1092,7 +1093,7 @@ function buildStandalonePayload(
     variants: [
       {
         title: "Default",
-        prices: [{ amount: priceStrInCents(product.price), currency_code: "zar" }],
+        prices: [{ amount: shopPriceStr(product.price), currency_code: "zar" }],
         options: { Option: "Default" },
         // Standalone WC products are digital/service — never inventory-tracked.
         manage_inventory: false,
@@ -1213,7 +1214,7 @@ async function addMissingVariants(sync: VariantSync, token: string): Promise<voi
         body: JSON.stringify({
           title: m.label,
           options: { [option.title]: m.label },
-          prices: [{ amount: priceInCents(m.price_zar), currency_code: "zar" }],
+          prices: [{ amount: shopPrice(m.price_zar), currency_code: "zar" }],
           manage_inventory: variantManagesInventory(sync.entry, m.label),
         }),
       },
@@ -1679,7 +1680,7 @@ export {
   computeMissingVariants,
   variantManagesInventory,
   getSkipReason,
-  priceInCents,
+  shopPrice,
 }
 export type { ConsolidationEntry, ConsolidationVariant, WcProduct, SkipReason }
 
