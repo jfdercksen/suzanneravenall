@@ -1,6 +1,7 @@
 import { cartPredatesWholeUnits, wholeUnitsSinceOf } from '@suzanne/integrations'
 import { logError } from '@/lib/log'
 import { medusaBase, medusaHeaders } from '@/lib/paypal'
+import { hasSubCent, VOUCHER_SUB_CENT_MESSAGE } from '@/lib/money'
 
 /**
  * Server only. The checkout gate for the switch from cents to whole units
@@ -51,11 +52,21 @@ export async function readShopStatus(now: number = Date.now()): Promise<ShopStat
 
 export type CheckoutRefusal = {
   status: number
-  body: { error: string; shopClosed?: true; staleCart?: true }
+  body: { error: string; shopClosed?: true; staleCart?: true; voucherSubCent?: true }
 }
 
 /** Null when this cart may be sent to a payment gateway (or completed for free); otherwise the answer to give. */
-export async function checkoutRefusal(cart: { id?: string; created_at?: string | Date | null }): Promise<CheckoutRefusal | null> {
+export async function checkoutRefusal(cart: {
+  id?: string
+  created_at?: string | Date | null
+  total?: number | null
+}): Promise<CheckoutRefusal | null> {
+  // A voucher that leaves a total below the cent (14.875) cannot be refunded in
+  // full from the admin (order #1003), so such a cart never reaches a gateway.
+  // Medusa's complete gate refuses it too, for carts that skip these routes.
+  if (hasSubCent(cart.total)) {
+    return { status: 409, body: { error: VOUCHER_SUB_CENT_MESSAGE, voucherSubCent: true } }
+  }
   const status = await readShopStatus()
   if (!status.ok) {
     logError('[checkout] shop status could not be read: checkout refused', undefined, { cartId: cart.id ?? null })

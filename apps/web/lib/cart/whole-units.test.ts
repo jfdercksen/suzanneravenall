@@ -35,6 +35,29 @@ describe('checkoutRefusal', () => {
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toMatch(/\/store\/shop-status$/)
   })
 
+  describe('a voucher that leaves a total below the cent (order #1003)', () => {
+    const AFTER = '2026-12-20T07:00:00Z'
+    const MESSAGE = 'This code cannot be used on this item. Please contact us and we will help.'
+    beforeEach(() => vi.stubGlobal('fetch', answer({ whole_units_since: SINCE })))
+
+    it('refuses 15 percent on 17.50 (14.875) before any gateway is opened', async () => {
+      expect(await checkoutRefusal({ created_at: AFTER, total: 14.875 })).toEqual({
+        status: 409,
+        body: { error: MESSAGE, voucherSubCent: true },
+      })
+    })
+
+    it('refuses 10 percent on 17.95 (16.155)', async () => {
+      expect((await checkoutRefusal({ created_at: AFTER, total: 16.155 }))?.body.voucherSubCent).toBe(true)
+    })
+
+    it('lets 100 percent on 17.50 (0), 25 percent on 110 (82.50) and a rand order (2077.50) through', async () => {
+      expect(await checkoutRefusal({ created_at: AFTER, total: 0 })).toBeNull()
+      expect(await checkoutRefusal({ created_at: AFTER, total: 82.5 })).toBeNull()
+      expect(await checkoutRefusal({ created_at: AFTER, total: 2077.5 })).toBeNull()
+    })
+  })
+
   it('refuses a cart made before the conversion as stale', async () => {
     vi.stubGlobal('fetch', answer({ whole_units_since: SINCE }))
     expect(await checkoutRefusal({ created_at: '2026-12-20T05:59:59Z' })).toEqual({

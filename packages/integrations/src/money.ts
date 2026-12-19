@@ -48,6 +48,20 @@ export function moneyString(value: AmountLike): string {
   return roundMoney(value).toFixed(2)
 }
 
+/**
+ * True when the amount has a part below the cent (14.875). Such a total cannot
+ * be paid and refunded cleanly: the gateway takes 14.88 while Medusa records
+ * 14.875 and refuses a 14.88 refund (order #1003, 19 Dec 2026). A percentage
+ * voucher on a price with cents is what produces one.
+ */
+export function hasSubCent(value: AmountLike): boolean {
+  const scaled = amountOf(value) * 100
+  return Math.abs(scaled - Math.round(scaled)) > 1e-6
+}
+
+/** The buyer's message when a voucher would leave a total below the cent. */
+export const VOUCHER_SUB_CENT_MESSAGE = 'This code cannot be used on this item. Please contact us and we will help.'
+
 /** Equal to the cent (a fraction such as 14.875 and the paid 14.88 are equal). */
 export function sameMoney(a: AmountLike, b: AmountLike): boolean {
   return toMinor(a) === toMinor(b)

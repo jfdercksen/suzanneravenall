@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { displayDiscount } from './money'
+import { displayDiscount, hasSubCent } from './money'
+
+describe('hasSubCent', () => {
+  it('finds a part below the cent and ignores binary noise', () => {
+    expect(hasSubCent(14.875)).toBe(true)
+    expect(hasSubCent(16.155)).toBe(true)
+    expect(hasSubCent(14.88)).toBe(false)
+    expect(hasSubCent(0.1 + 0.2)).toBe(false)
+    expect(hasSubCent(2077.5)).toBe(false)
+    expect(hasSubCent(0)).toBe(false)
+    expect(hasSubCent(undefined)).toBe(false)
+    expect(hasSubCent({ value: '14.875', precision: 20 })).toBe(true)
+  })
+})
 
 describe('displayDiscount', () => {
   it('shows a half-cent discount so subtotal less discount is the rounded total (order #1003)', () => {

@@ -69,6 +69,59 @@ describe('wholeUnitsCompleteGate', () => {
     expect(next).toHaveBeenCalledWith()
   })
 
+  describe('a voucher that leaves a total below the cent (order #1003)', () => {
+    const AFTER = '2026-12-20T07:00:00Z'
+    async function gate(cart: Record<string, unknown>) {
+      const next = vi.fn()
+      const { res, out } = response()
+      await wholeUnitsCompleteGate(
+        { params: { id: 'cart_1' }, scope: scope({ metadata: { whole_units_since: SINCE }, cart: { created_at: AFTER, ...cart } as { created_at: string } }) },
+        res,
+        next,
+      )
+      return { next, out }
+    }
+    const line = (unit_price: number, off: number | null, quantity = 1) => ({
+      unit_price,
+      quantity,
+      adjustments: off === null ? [] : [{ amount: off }],
+    })
+
+    it('refuses 15 percent on 17.50 (total 14.875)', async () => {
+      const { next, out } = await gate({ items: [line(17.5, 2.625)] })
+      expect(next).not.toHaveBeenCalled()
+      expect(out.code).toBe(409)
+      expect(out.body).toMatchObject({ message: 'This code cannot be used on this item. Please contact us and we will help.' })
+    })
+
+    it('refuses 10 percent on 17.95 (total 16.155)', async () => {
+      const { next, out } = await gate({ items: [line(17.95, 1.795)] })
+      expect(next).not.toHaveBeenCalled()
+      expect(out.code).toBe(409)
+    })
+
+    it('allows 100 percent on 17.50 (total 0)', async () => {
+      const { next, out } = await gate({ items: [line(17.5, 17.5)] })
+      expect(next).toHaveBeenCalledWith()
+      expect(out.code).toBeUndefined()
+    })
+
+    it('allows 25 percent on a whole-dollar price (110 less 27.50)', async () => {
+      const { next } = await gate({ items: [line(110, 27.5)] })
+      expect(next).toHaveBeenCalledWith()
+    })
+
+    it('allows a rand order with a percentage voucher (two lines, 25 percent)', async () => {
+      const { next } = await gate({ items: [line(2770, 692.5), line(350, 87.5, 2)] })
+      expect(next).toHaveBeenCalledWith()
+    })
+
+    it('allows a cart with no voucher and reads Medusa amount objects', async () => {
+      const { next } = await gate({ items: [{ unit_price: { value: '17.5' }, quantity: 1, adjustments: null }], shipping_methods: [] })
+      expect(next).toHaveBeenCalledWith()
+    })
+  })
+
   it('fails closed when the check cannot run', async () => {
     const next = vi.fn()
     const { res, out } = response()

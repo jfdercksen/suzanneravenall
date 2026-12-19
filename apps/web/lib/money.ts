@@ -48,6 +48,15 @@ export function displayDiscount(discount: AmountLike, subtotal: AmountLike, tota
   return Math.abs(derivedMinor - toMinor(given)) <= 1 ? fromMinor(derivedMinor) : given
 }
 
+/** True when the amount has a part below the cent (14.875): see packages/integrations/src/money.ts. */
+export function hasSubCent(value: AmountLike): boolean {
+  const scaled = amountOf(value) * 100
+  return Math.abs(scaled - Math.round(scaled)) > 1e-6
+}
+
+/** The buyer's message when a voucher would leave a total below the cent (Johan approved, 19 Dec 2026). */
+export const VOUCHER_SUB_CENT_MESSAGE = 'This code cannot be used on this item. Please contact us and we will help.'
+
 /** "1660.00": the string PayFast and PayPal expect. */
 export function moneyString(value: AmountLike): string {
   return roundMoney(value).toFixed(2)

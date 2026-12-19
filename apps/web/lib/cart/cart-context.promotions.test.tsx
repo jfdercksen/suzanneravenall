@@ -202,6 +202,64 @@ describe('cart-context promotions', () => {
     expect(screen.getByTestId('promo-codes').textContent).toBe('')
   })
 
+  describe('a voucher that leaves a total below the cent (order #1003)', () => {
+    const MESSAGE = 'This code cannot be used on this item. Please contact us and we will help.'
+    const usd = (total: number, code = 'SAVE10'): Cart => ({
+      ...NEW_CART,
+      currency_code: 'usd',
+      subtotal: 17.5,
+      discount_total: 17.5 - total,
+      total,
+      promotions: [{ id: 'promo_1', code }],
+    })
+
+    async function apply(applyResult: Cart) {
+      const fetchMock = makeFetchMock({ applyResult, removeResult: { ...NEW_CART, currency_code: 'usd' } })
+      vi.stubGlobal('fetch', fetchMock)
+      const user = userEvent.setup()
+      render(
+        <CartProvider>
+          <TestHarness />
+        </CartProvider>,
+      )
+      await user.click(screen.getByText('apply'))
+      return fetchMock
+    }
+    const deletes = (fetchMock: ReturnType<typeof makeFetchMock>) =>
+      fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')
+
+    it('refuses 15 percent on 17.50, takes the code off and shows the message', async () => {
+      const fetchMock = await apply(usd(14.875))
+      await waitFor(() => expect(screen.getByTestId('error').textContent).toBe(MESSAGE))
+      expect(screen.getByTestId('promo-codes').textContent).toBe('')
+      expect(deletes(fetchMock)).toHaveLength(1)
+    })
+
+    it('refuses 10 percent on 17.95 (total 16.155)', async () => {
+      await apply({ ...usd(16.155), subtotal: 17.95, discount_total: 1.795 })
+      await waitFor(() => expect(screen.getByTestId('error').textContent).toBe(MESSAGE))
+    })
+
+    it('keeps 100 percent on 17.50 (total 0)', async () => {
+      const fetchMock = await apply(usd(0))
+      await waitFor(() => expect(screen.getByTestId('promo-codes').textContent).toBe('SAVE10'))
+      expect(screen.getByTestId('error').textContent).toBe('')
+      expect(deletes(fetchMock)).toHaveLength(0)
+    })
+
+    it('keeps 25 percent on a whole-dollar price (110 less 27.50)', async () => {
+      await apply({ ...usd(82.5), subtotal: 110, discount_total: 27.5 })
+      await waitFor(() => expect(screen.getByTestId('promo-codes').textContent).toBe('SAVE10'))
+      expect(screen.getByTestId('error').textContent).toBe('')
+    })
+
+    it('keeps a percentage voucher on a rand order (2770 less 25 percent)', async () => {
+      await apply({ ...NEW_CART, subtotal: 2770, discount_total: 692.5, total: 2077.5, promotions: [{ id: 'promo_1', code: 'SAVE10' }] })
+      await waitFor(() => expect(screen.getByTestId('promo-codes').textContent).toBe('SAVE10'))
+      expect(screen.getByTestId('error').textContent).toBe('')
+    })
+  })
+
   it('removes a promo code via DELETE with the same body shape and updates the cart', async () => {
     const fetchMock = makeFetchMock({ applyResult: CART_WITH_PROMO, removeResult: NEW_CART })
     vi.stubGlobal('fetch', fetchMock)

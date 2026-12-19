@@ -1,4 +1,11 @@
-import { cartPredatesWholeUnits, wholeUnitsSinceOf } from "@suzanne/integrations"
+import {
+  amountOf,
+  cartPredatesWholeUnits,
+  hasSubCent,
+  VOUCHER_SUB_CENT_MESSAGE,
+  wholeUnitsSinceOf,
+  type AmountLike,
+} from "@suzanne/integrations"
 
 // ContainerRegistrationKeys.QUERY, spelled out: importing @medusajs/framework
 // here would load the ORM into every unit test that touches this gate.
@@ -32,12 +39,35 @@ export async function assertWholeUnitsShop(container: Resolver, scriptName: stri
   )
 }
 
+type Adjusted = { adjustments?: Array<{ amount?: AmountLike } | null> | null }
+type GateCart = {
+  items?: Array<(Adjusted & { unit_price?: AmountLike; quantity?: AmountLike }) | null> | null
+  shipping_methods?: Array<(Adjusted & { amount?: AmountLike }) | null> | null
+}
+
+/**
+ * What the buyer would pay, from the stored lines and their voucher
+ * adjustments (no tax: none is configured, and none is charged while the
+ * company is not VAT registered). Read from stored fields rather than Medusa's
+ * computed total, so the gate does not depend on how totals are calculated.
+ */
+export function cartAmountDue(cart: GateCart): number {
+  const off = (a: Adjusted): number => (a.adjustments ?? []).reduce((s, adj) => s + amountOf(adj?.amount), 0)
+  const items = (cart.items ?? []).reduce(
+    (s, i) => (i ? s + amountOf(i.unit_price) * amountOf(i.quantity) - off(i) : s),
+    0,
+  )
+  const shipping = (cart.shipping_methods ?? []).reduce((s, m) => (m ? s + amountOf(m.amount) - off(m) : s), 0)
+  return items + shipping
+}
+
 type Req = { params?: Record<string, string>; scope: Resolver }
 type Res = { status(code: number): { json(body: unknown): void } }
 
 /**
- * POST /store/carts/:id/complete refuses a cart priced in cents: one made
- * before the conversion, or any cart while the shop is not converted. Covers
+ * POST /store/carts/:id/complete refuses a cart priced in cents (one made
+ * before the conversion, or any cart while the shop is not converted), and a
+ * cart a voucher has left with a total below the cent (14.875). Covers
  * every way an order is placed (the PayFast ITN, PayPal capture and webhook,
  * free vouchers, and a direct call to the store API). Fails closed.
  */
@@ -46,8 +76,20 @@ export async function wholeUnitsCompleteGate(req: Req, res: Res, next: (err?: un
   try {
     const since = await readWholeUnitsSince(req.scope)
     const query = req.scope.resolve<QueryGraph>(QUERY)
-    const { data } = await query.graph({ entity: "cart", fields: ["id", "created_at"], filters: { id: cartId } })
-    const cart = data[0] as { created_at?: string | Date | null } | undefined
+    const { data } = await query.graph({
+      entity: "cart",
+      fields: [
+        "id",
+        "created_at",
+        "items.unit_price",
+        "items.quantity",
+        "items.adjustments.amount",
+        "shipping_methods.amount",
+        "shipping_methods.adjustments.amount",
+      ],
+      filters: { id: cartId },
+    })
+    const cart = data[0] as (GateCart & { created_at?: string | Date | null }) | undefined
     // An unknown cart is left to Medusa's own 404.
     if (cart && cartPredatesWholeUnits(cart.created_at ?? null, since)) {
       console.warn(`[whole-units] refused to complete cart ${cartId}: ${since === null ? "shop not converted yet" : "cart made before the conversion"}`)
@@ -55,6 +97,11 @@ export async function wholeUnitsCompleteGate(req: Req, res: Res, next: (err?: un
         type: "not_allowed",
         message: since === null ? "Checkout is closed while the shop is updated." : "This cart was started before the prices were updated.",
       })
+      return
+    }
+    if (cart && hasSubCent(cartAmountDue(cart))) {
+      console.warn(`[whole-units] refused to complete cart ${cartId}: a voucher leaves a total below the cent`)
+      res.status(409).json({ type: "not_allowed", message: VOUCHER_SUB_CENT_MESSAGE })
       return
     }
     next()

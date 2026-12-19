@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { roundMoney } from '@/lib/money'
+import { hasSubCent, roundMoney, VOUCHER_SUB_CENT_MESSAGE } from '@/lib/money'
 
 const CART_ID_KEY = 'medusa_cart_id'
 
@@ -652,10 +652,28 @@ export function CartProvider({ children, onCurrencyChange }: CartProviderProps) 
       if (!res.ok) throw new Error('Could not apply the voucher right now. Please try again.')
       const data = (await res.json()) as { cart: Cart }
       const next = normaliseCart(data.cart)
-      setCart(next)
       if (!next.promotions.some((p) => p.code?.toLowerCase() === code.toLowerCase())) {
+        setCart(next)
         throw new Error('That voucher code is not valid')
       }
+      // A percentage on a price with cents can leave a total below the cent
+      // (17.50 less 15% = 14.875), which cannot be refunded in full later
+      // (order #1003). Take the code off again; checkout refuses it anyway.
+      if (hasSubCent(next.total)) {
+        const undo = await fetch(`${getMedusaBase()}/store/carts/${currentCart.id}/promotions`, {
+          method: 'DELETE',
+          headers: getMedusaHeaders(),
+          body: JSON.stringify({ promo_codes: [code] }),
+        }).catch(() => null)
+        if (undo?.ok) {
+          const undone = (await undo.json()) as { cart: Cart }
+          setCart(normaliseCart(undone.cart))
+        } else {
+          setCart(next)
+        }
+        throw new Error(VOUCHER_SUB_CENT_MESSAGE)
+      }
+      setCart(next)
     },
     [getOrCreateCart, setCart]
   )

@@ -146,6 +146,6 @@ export {
   type MembershipTierType,
   type MembershipAccessFields,
 } from './memberships'
-export { amountOf, toMinor, fromMinor, roundMoney, moneyString, sameMoney, type AmountLike } from './money'
+export { amountOf, toMinor, fromMinor, roundMoney, moneyString, sameMoney, hasSubCent, VOUCHER_SUB_CENT_MESSAGE, type AmountLike } from './money'
 export { WHOLE_UNITS_MARKER, wholeUnitsSinceOf, cartPredatesWholeUnits } from './whole-units'
 export { SAGE_REFERENCE_PREFIX, srInvoiceReference, parseSrInvoiceReference } from './sage-reference'
