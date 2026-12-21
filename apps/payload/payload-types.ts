@@ -74,6 +74,8 @@ export interface Config {
     pages: Page;
     media: Media;
     'intake-forms': IntakeForm;
+    'training-videos': TrainingVideo;
+    'training-video-files': TrainingVideoFile;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +90,8 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'intake-forms': IntakeFormsSelect<false> | IntakeFormsSelect<true>;
+    'training-videos': TrainingVideosSelect<false> | TrainingVideosSelect<true>;
+    'training-video-files': TrainingVideoFilesSelect<false> | TrainingVideoFilesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -467,6 +471,44 @@ export interface IntakeForm {
   createdAt: string;
 }
 /**
+ * The videos on the staff training page (/staff/training).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-videos".
+ */
+export interface TrainingVideo {
+  id: number;
+  title: string;
+  section: 'getting-started' | 'shop' | 'bookings' | 'content';
+  sortOrder: number;
+  published?: boolean | null;
+  videoFile?: (number | null) | TrainingVideoFile;
+  captionsFile?: (number | null) | TrainingVideoFile;
+  bunnyVideoId?: string | null;
+  summary?: string | null;
+  script?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Video files (.mp4) and captions (.vtt) for the staff training page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-video-files".
+ */
+export interface TrainingVideoFile {
+  id: number;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -517,6 +559,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'intake-forms';
         value: number | IntakeForm;
+      } | null)
+    | ({
+        relationTo: 'training-videos';
+        value: number | TrainingVideo;
+      } | null)
+    | ({
+        relationTo: 'training-video-files';
+        value: number | TrainingVideoFile;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -751,6 +801,38 @@ export interface IntakeFormsSelect<T extends boolean = true> {
   recipientEmail?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-videos_select".
+ */
+export interface TrainingVideosSelect<T extends boolean = true> {
+  title?: T;
+  section?: T;
+  sortOrder?: T;
+  published?: T;
+  videoFile?: T;
+  captionsFile?: T;
+  bunnyVideoId?: T;
+  summary?: T;
+  script?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-video-files_select".
+ */
+export interface TrainingVideoFilesSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -348,6 +348,9 @@ services:
       # Media uploads (blog images). Without a volume they lived in the
       # container and vanished at every payload deploy.
       - payload_uploads:/app/apps/payload/public/uploads
+      # Staff training videos (21 Dec 2026): outside public/, served by Payload
+      # only to signed-in Staff and Admins.
+      - payload_training_files:/app/apps/payload/training-files
     networks:
       - suzanne_network
     healthcheck:
@@ -388,6 +391,7 @@ services:
     user: "1001:1001"
     volumes:
       - payload_uploads:/app/apps/payload/public/uploads
+      - payload_training_files:/app/apps/payload/training-files
     networks:
       - suzanne_network
 
@@ -537,6 +541,7 @@ volumes:
   medusa_uploads:
   web_static:
   payload_uploads:
+  payload_training_files:
 
 # -----------------------------------------------------------------------------
 # Networks

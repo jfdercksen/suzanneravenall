@@ -31,6 +31,7 @@ import { Pages } from './src/collections/Pages'
 import { Media } from './src/collections/Media'
 import { IntakeForms } from './src/collections/IntakeForms'
 import { TrainingVideos } from './src/collections/TrainingVideos'
+import { TrainingVideoFiles } from './src/collections/TrainingVideoFiles'
 import { seedIntakeForms } from './src/seed/seedIntakeForms'
 import { cmsOrigins } from './src/lib/cmsOrigins'
 import { brevoEmailAdapter } from './src/lib/brevoEmail'
@@ -54,7 +55,7 @@ export default buildConfig({
     },
   },
 
-  collections: [Users, BlogPosts, Programs, Testimonials, Pages, Media, IntakeForms, TrainingVideos],
+  collections: [Users, BlogPosts, Programs, Testimonials, Pages, Media, IntakeForms, TrainingVideos, TrainingVideoFiles],
 
   // Seeds the client's intake forms into an empty collection (never overwrites
   // the team's edits). Never throws: a missing table only logs.
@@ -103,10 +104,11 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
 
-  // Serve uploads from the /uploads path
+  // Serve uploads from the /uploads path. 45 MB: staff training videos run
+  // 3 to 10 MB today; nginx allows 50 MB (client_max_body_size).
   upload: {
     limits: {
-      fileSize: 10_000_000, // 10 MB
+      fileSize: 45_000_000,
     },
   },
 })

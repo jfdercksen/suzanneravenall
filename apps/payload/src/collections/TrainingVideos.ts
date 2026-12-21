@@ -1,11 +1,15 @@
-import type { Access, CollectionConfig, Validate } from 'payload'
+import type { CollectionConfig, Validate } from 'payload'
+import { canWatchTraining } from './TrainingVideoFiles'
 
 /**
  * Staff training videos (21 Dec 2026). One record per video; the website's
  * /staff/training page lists the published ones by section and order, so a
- * new or replaced video needs no code change: upload it to the Bunny Stream
- * library (with its captions), then paste the video ID here. Replacing a
- * video is pasting the new ID into the same record.
+ * new or replaced video needs no code change.
+ *
+ * Where the video lives (Johan, 21 Dec: our own server): upload the .mp4 and
+ * its .vtt captions under Training video files and choose them here. A Bunny
+ * Stream video ID still works instead of a file, for later; the file wins
+ * when both are set. Replacing a video is choosing a new file.
  *
  * Read needs a Staff or Admin login: the website asks for the list with the
  * viewer's own CMS token, so the scripts are never public. Admins manage the
@@ -24,18 +28,22 @@ export const TRAINING_SECTIONS = [
 // Bunny Stream video IDs are GUIDs.
 const BUNNY_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export const validateBunnyVideoId: Validate<string | null | undefined> = (value) => {
-  if (typeof value !== 'string' || value.trim() === '') return 'Paste the video ID from Bunny Stream.'
+const hasValue = (value: unknown): boolean =>
+  value !== null && value !== undefined && !(typeof value === 'string' && value.trim() === '')
+
+/** Optional Bunny ID; required only when no video file is chosen. */
+export const validateBunnyVideoId: Validate<string | null | undefined> = (value, options) => {
+  const siblingData = (options as { siblingData?: Record<string, unknown> } | undefined)?.siblingData ?? {}
+  if (typeof value !== 'string' || value.trim() === '') {
+    return hasValue(siblingData.videoFile) ? true : 'Choose a video file, or paste a Bunny video ID.'
+  }
   return BUNNY_ID_RE.test(value.trim())
     ? true
     : 'That is not a Bunny video ID. It looks like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f (Bunny Stream, the video, Video ID).'
 }
 
 const role = (req: { user?: unknown }): unknown => (req.user as { role?: unknown } | null | undefined)?.role
-
-// The same roles as TRAINING_ROLES in apps/web/lib/staff/payload-session.ts.
-const watcher: Access = ({ req }) => role(req) === 'staff' || role(req) === 'admin'
-const adminOnly: Access = ({ req }) => role(req) === 'admin'
+const adminOnly = ({ req }: { req: { user?: unknown } }): boolean => role(req) === 'admin'
 
 export const TrainingVideos: CollectionConfig = {
   slug: 'training-videos',
@@ -44,7 +52,7 @@ export const TrainingVideos: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'section', 'sortOrder', 'published', 'updatedAt'],
     description:
-      'The videos on the staff training page (/staff/training). Upload the video and its captions to Bunny Stream first, then paste its video ID here. To replace a video, paste the new ID into the same record; the page shows it straight away.',
+      'The videos on the staff training page (/staff/training). Upload the .mp4 and its .vtt captions under Training video files, then choose them here. To replace a video, choose the new file on the same record; the page shows it straight away.',
   },
   defaultSort: 'sortOrder',
   fields: [
@@ -52,7 +60,7 @@ export const TrainingVideos: CollectionConfig = {
       name: 'title',
       type: 'text',
       required: true,
-      admin: { description: 'As staff see it, e.g. "1.1 Sign in and find your way".' },
+      admin: { description: 'As staff see it, e.g. "The shop: sign in and find your way".' },
     },
     {
       type: 'row',
@@ -74,12 +82,30 @@ export const TrainingVideos: CollectionConfig = {
       ],
     },
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'videoFile',
+          type: 'upload',
+          relationTo: 'training-video-files',
+          label: 'Video file (.mp4)',
+          filterOptions: { mimeType: { equals: 'video/mp4' } },
+        },
+        {
+          name: 'captionsFile',
+          type: 'upload',
+          relationTo: 'training-video-files',
+          label: 'Captions (.vtt, optional)',
+          filterOptions: { mimeType: { not_equals: 'video/mp4' } },
+        },
+      ],
+    },
+    {
       name: 'bunnyVideoId',
       type: 'text',
-      required: true,
-      label: 'Bunny video ID',
+      label: 'Bunny video ID (only without a video file)',
       validate: validateBunnyVideoId,
-      admin: { description: 'Bunny Stream, open the video, copy "Video ID".' },
+      admin: { description: 'Leave empty when a video file is chosen above.' },
     },
     {
       name: 'summary',
@@ -95,7 +121,7 @@ export const TrainingVideos: CollectionConfig = {
     },
   ],
   access: {
-    read: watcher,
+    read: canWatchTraining,
     create: adminOnly,
     update: adminOnly,
     delete: adminOnly,

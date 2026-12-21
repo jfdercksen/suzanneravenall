@@ -48,6 +48,8 @@ WORKDIR /app/apps/payload
 # Same uploads folder and owner as the runner, so whichever container first
 # mounts the payload_uploads volume creates it writable for uid 1001.
 RUN mkdir -p ./public/uploads && chown -R 1001:1001 ./public
+# Staff training video files (TrainingVideoFiles staticDir), outside public/ on purpose.
+RUN mkdir -p ./training-files && chown -R 1001:1001 ./training-files
 CMD ["npx", "payload", "--help"]
 
 # ── Runner stage ──────────────────────────────────────────────────────────────
@@ -71,6 +73,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/payload/.next/static ./apps/
 # Created here owned by nextjs so the payload_uploads volume mounted on it
 # (infra/docker-compose.yml) starts writable and keeps files across deploys.
 RUN mkdir -p ./apps/payload/public/uploads && chown -R nextjs:nodejs ./apps/payload/public
+
+# Staff training video files: OUTSIDE public/, so Next never serves them as
+# open static files; Payload serves them only after its access check. The
+# payload_training_files volume is mounted here (infra/docker-compose.yml).
+RUN mkdir -p ./apps/payload/training-files && chown -R nextjs:nodejs ./apps/payload/training-files
 
 USER nextjs
 

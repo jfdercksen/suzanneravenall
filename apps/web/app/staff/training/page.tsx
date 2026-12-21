@@ -10,9 +10,10 @@ import { fetchTrainingVideos, groupTrainingVideos, type TrainingGroup } from '@/
 /**
  * /staff/training (21 Dec 2026): the team's training videos, by section, in
  * the order set in the CMS (Training videos). Staff and admins, the same CMS
- * login as the other staff pages. Each video plays from Bunny Stream through
- * a signed link that expires after four hours, so a copied link stops
- * working. No client data on this page.
+ * login as the other staff pages. Videos play from our own server through
+ * the CMS, which checks the viewer's CMS login before sending any of the file
+ * (a record with only a Bunny ID plays through a 4-hour signed Bunny link).
+ * No client data on this page.
  */
 export const metadata: Metadata = {
   title: 'Staff training',
@@ -83,15 +84,33 @@ export default async function StaffTraining() {
                   return (
                     <li key={video.id} className="border border-brand-border bg-white">
                       <div className="relative w-full aspect-video bg-brand-primary-900">
-                        <iframe
-                          src={video.embedUrl}
-                          title={video.title}
-                          loading="lazy"
-                          allow="accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen"
-                          allowFullScreen
-                          referrerPolicy="strict-origin-when-cross-origin"
-                          className="absolute inset-0 h-full w-full border-0"
-                        />
+                        {video.source.kind === 'file' ? (
+                          // Same-site file: the browser sends the CMS login cookie, and Payload
+                          // checks it before sending any of the video.
+                          <video
+                            controls
+                            preload="metadata"
+                            playsInline
+                            controlsList="nodownload"
+                            aria-label={video.title}
+                            className="absolute inset-0 h-full w-full"
+                          >
+                            <source src={video.source.videoPath} type="video/mp4" />
+                            {video.source.captionsPath && (
+                              <track kind="captions" src={video.source.captionsPath} srcLang="en" label="English" />
+                            )}
+                          </video>
+                        ) : (
+                          <iframe
+                            src={video.source.embedUrl}
+                            title={video.title}
+                            loading="lazy"
+                            allow="accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen"
+                            allowFullScreen
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            className="absolute inset-0 h-full w-full border-0"
+                          />
+                        )}
                       </div>
                       <div className="p-5">
                         <h3 className="mb-2 text-lg font-medium text-brand-ink">{video.title}</h3>
