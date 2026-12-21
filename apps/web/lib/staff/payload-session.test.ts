@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { checkStaffAccess, SUBMISSIONS_ROLE } from './payload-session'
+import { checkStaffAccess, SUBMISSIONS_ROLE, TRAINING_ROLES } from './payload-session'
 
 const TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MX0.c2lnbmF0dXJl'
 
@@ -42,6 +42,14 @@ describe('checkStaffAccess (KI125)', () => {
   it.each(['admin', 'editor'])('refuses a logged-in %s: only the Staff role reads answers', async (role) => {
     const access = await checkStaffAccess(TOKEN, payloadAnswers(user(role)))
     expect(access.status).toBe('forbidden')
+  })
+
+  it('lets Staff and Admin into the training page, and still refuses an Editor there', async () => {
+    expect(TRAINING_ROLES).toEqual(['staff', 'admin'])
+    for (const role of ['staff', 'admin']) {
+      expect((await checkStaffAccess(TOKEN, payloadAnswers(user(role)), TRAINING_ROLES)).status).toBe('allowed')
+    }
+    expect((await checkStaffAccess(TOKEN, payloadAnswers(user('editor')), TRAINING_ROLES)).status).toBe('forbidden')
   })
 
   it('treats no cookie, or a value that is not a JWT, as signed out without calling Payload', async () => {

@@ -10,13 +10,21 @@ import { payloadBaseUrl } from '@/lib/intake/forms'
  *
  * Only the Staff role may read the answers (POPIA, Suzanne's rules of 8 Nov
  * 2026: role-based access). Admins and editors are refused on purpose: the
- * role is given per person in the CMS, Users, by an admin.
+ * role is given per person in the CMS, Users, by an admin. Other staff pages
+ * may pass their own roles (the training videos also allow admins, see
+ * TRAINING_ROLES).
  */
 
 export const PAYLOAD_TOKEN_COOKIE = 'payload-token'
 
 /** The Payload role that may read quiz and intake answers. */
 export const SUBMISSIONS_ROLE = 'staff'
+
+/**
+ * Who may watch the staff training videos: the team (Staff) and admins, so
+ * Suzanne gets in whichever role her login has. No client data on that page.
+ */
+export const TRAINING_ROLES: readonly string[] = ['staff', 'admin']
 
 /** The CMS login page (Payload runs under /cms on the same site). */
 export const STAFF_LOGIN_PATH = '/cms/admin/login'
@@ -54,6 +62,7 @@ function toViewer(raw: unknown): StaffViewer | null {
 export async function checkStaffAccess(
   token: string | undefined,
   fetchImpl: typeof fetch = fetch,
+  allowedRoles: readonly string[] = [SUBMISSIONS_ROLE],
 ): Promise<StaffAccess> {
   if (!token || token.length > MAX_TOKEN_LENGTH || !JWT_RE.test(token)) return { status: 'signed-out' }
 
@@ -83,6 +92,6 @@ export async function checkStaffAccess(
   if (record.collection !== undefined && record.collection !== 'users') return { status: 'signed-out' }
   const viewer = toViewer(record.user)
   if (!viewer) return { status: 'signed-out' }
-  if (viewer.role !== SUBMISSIONS_ROLE) return { status: 'forbidden', viewer }
+  if (!allowedRoles.includes(viewer.role)) return { status: 'forbidden', viewer }
   return { status: 'allowed', viewer }
 }

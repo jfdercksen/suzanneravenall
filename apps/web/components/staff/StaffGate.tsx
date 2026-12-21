@@ -7,7 +7,15 @@ type Refused = Exclude<StaffAccess, { status: 'allowed' }>
  * no answers, only how to get in. The CMS is a separate app under /cms, so its
  * links are plain anchors (next/link would look for the page in this app).
  */
-export function StaffGate({ access }: { access: Refused }) {
+const DEFAULT_FORBIDDEN = 'does not have the Staff role, so it cannot read quiz or intake answers.'
+
+interface StaffGateProps {
+  access: Refused
+  /** Ends "You are logged in to the CMS as x, but this account ..." for this page. */
+  forbiddenReason?: string
+}
+
+export function StaffGate({ access, forbiddenReason = DEFAULT_FORBIDDEN }: StaffGateProps) {
   if (access.status === 'unavailable') {
     return (
       <p className="max-w-xl text-base leading-relaxed text-brand-ink">
@@ -19,8 +27,7 @@ export function StaffGate({ access }: { access: Refused }) {
     return (
       <div className="max-w-xl text-base leading-relaxed text-brand-ink">
         <p className="mb-4">
-          You are logged in to the CMS as {access.viewer.email}, but this account does not have the Staff role, so it
-          cannot read quiz or intake answers.
+          You are logged in to the CMS as {access.viewer.email}, but this account {forbiddenReason}
         </p>
         <p className="mb-6">An admin can give it the role in the CMS, under Users.</p>
         <a

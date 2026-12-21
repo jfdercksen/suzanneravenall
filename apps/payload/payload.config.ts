@@ -30,6 +30,7 @@ import { Testimonials } from './src/collections/Testimonials'
 import { Pages } from './src/collections/Pages'
 import { Media } from './src/collections/Media'
 import { IntakeForms } from './src/collections/IntakeForms'
+import { TrainingVideos } from './src/collections/TrainingVideos'
 import { seedIntakeForms } from './src/seed/seedIntakeForms'
 import { cmsOrigins } from './src/lib/cmsOrigins'
 import { brevoEmailAdapter } from './src/lib/brevoEmail'
@@ -53,7 +54,7 @@ export default buildConfig({
     },
   },
 
-  collections: [Users, BlogPosts, Programs, Testimonials, Pages, Media, IntakeForms],
+  collections: [Users, BlogPosts, Programs, Testimonials, Pages, Media, IntakeForms, TrainingVideos],
 
   // Seeds the client's intake forms into an empty collection (never overwrites
   // the team's edits). Never throws: a missing table only logs.

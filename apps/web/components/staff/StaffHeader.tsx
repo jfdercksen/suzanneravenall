@@ -3,10 +3,14 @@ import { STAFF_LOGOUT_PATH, type StaffViewer } from '@/lib/staff/payload-session
 interface StaffHeaderProps {
   title: string
   viewer?: StaffViewer
+  /** The line after "Logged in as ...". Defaults to the submissions logging notice. */
+  note?: string
 }
 
-/** Eyebrow, page title and who is logged in, on every /staff/submissions page. */
-export function StaffHeader({ title, viewer }: StaffHeaderProps) {
+const DEFAULT_NOTE = 'Every submission you open is logged.'
+
+/** Eyebrow, page title and who is logged in, on every /staff page. */
+export function StaffHeader({ title, viewer, note = DEFAULT_NOTE }: StaffHeaderProps) {
   return (
     <header className="mb-10">
       <p className="mb-4 text-xs uppercase tracking-[0.3em] font-medium text-brand-accent">Staff</p>
@@ -15,8 +19,7 @@ export function StaffHeader({ title, viewer }: StaffHeaderProps) {
       </h1>
       {viewer && (
         <p className="text-sm text-brand-muted">
-          Logged in as {viewer.name ? `${viewer.name} (${viewer.email})` : viewer.email}. Every submission you open is
-          logged.{' '}
+          Logged in as {viewer.name ? `${viewer.name} (${viewer.email})` : viewer.email}. {note}{' '}
           <a href={STAFF_LOGOUT_PATH} className="underline underline-offset-2 text-brand-ink hover:text-brand-primary">
             Log out
           </a>
