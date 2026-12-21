@@ -42,3 +42,6 @@ docs/testing/results/browser/*.yml
 
 # DB-IP country database, downloaded on the box (infra/scripts/geoip/update-dbip.sh)
 infra/geoip/
+
+# Staff training video files uploaded in local dev (they live in a volume on the box)
+apps/payload/training-files/

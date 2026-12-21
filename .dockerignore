@@ -9,3 +9,6 @@
 **/.env*.local
 **/coverage
 **/*.log
+# Uploaded files (CMS media, staff training videos) live in volumes, never in an image
+apps/payload/public/uploads
+apps/payload/training-files

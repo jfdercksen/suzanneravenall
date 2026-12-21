@@ -53,8 +53,12 @@ export interface TrainingGroup {
 
 const SECTION_VALUES = TRAINING_SECTIONS.map((s) => s.value) as readonly string[]
 
-// Payload's sanitised upload names: letters, digits, dot, dash, underscore.
-const SAFE_FILENAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/
+// Payload keeps spaces, brackets and other characters in upload names
+// ("Shop - sign in (v2).mp4"), and encodeURIComponent makes any of them safe in
+// the path. Refuse only what could leave the file folder: a slash, a
+// backslash, "..", a control character, or a name that starts with a dot.
+// eslint-disable-next-line no-control-regex
+const SAFE_FILENAME_RE = /^[^./\\\x00-\x1f\x7f][^/\\\x00-\x1f\x7f]{0,254}$/
 
 function str(value: unknown): string | null {
   if (typeof value !== 'string') return null

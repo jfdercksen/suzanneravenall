@@ -65,11 +65,19 @@ describe('toTrainingVideo', () => {
     expect(toTrainingVideo(doc({ videoFile: null, bunnyVideoId: GUID_A }))?.source).toEqual({ kind: 'bunny', bunnyVideoId: GUID_A })
   })
 
-  it('refuses a file that is not an mp4, has an odd name, or a captions file that is not .vtt', () => {
+  it('refuses a file that is not an mp4, a name that could leave the folder, or a captions file that is not .vtt', () => {
     expect(toTrainingVideo(doc({ videoFile: { filename: 'x.mov', mimeType: 'video/quicktime' } }))).toBeNull()
     expect(toTrainingVideo(doc({ videoFile: mp4('../etc/passwd') }))).toBeNull()
-    expect(toTrainingVideo(doc({ videoFile: mp4('a b.mp4') }))).toBeNull()
+    expect(toTrainingVideo(doc({ videoFile: mp4('a/b.mp4') }))).toBeNull()
+    expect(toTrainingVideo(doc({ videoFile: mp4('a\\b.mp4') }))).toBeNull()
+    expect(toTrainingVideo(doc({ videoFile: mp4('.hidden.mp4') }))).toBeNull()
     expect(toTrainingVideo(doc({ captionsFile: vtt('subs.srt') }))?.source).toMatchObject({ captionsPath: null })
+  })
+
+  it('keeps a name with spaces or brackets, encoded in the path', () => {
+    expect(toTrainingVideo(doc({ videoFile: mp4('Shop - sign in (v2).mp4') }))?.source).toMatchObject({
+      videoPath: '/cms/api/training-video-files/file/Shop%20-%20sign%20in%20(v2).mp4',
+    })
   })
 
   it('drops an unpublished record, one without a title, and one with nothing to play', () => {

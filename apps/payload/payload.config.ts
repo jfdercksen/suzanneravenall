@@ -110,5 +110,9 @@ export default buildConfig({
     limits: {
       fileSize: 45_000_000,
     },
+    // Without this a bigger file is cut off at the limit and saved as a broken
+    // upload with a 201; refuse it with 413 instead.
+    abortOnLimit: true,
+    responseOnLimit: 'File too large: the limit is 45 MB.',
   },
 })

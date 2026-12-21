@@ -47,7 +47,19 @@ function fileIn(name: string, ext: RegExp): string {
   if (!SAFE_NAME.test(name) || name.includes('..') || !ext.test(name)) throw new Error(`bad file name in manifest: ${name}`)
   const full = path.join(IMPORT_DIR, name)
   if (!fs.existsSync(full)) throw new Error(`missing file: ${name}`)
+  // A link could point at any file in the container (its environment holds the secrets).
+  if (!fs.lstatSync(full).isFile()) throw new Error(`not a plain file: ${name}`)
   return full
+}
+
+/**
+ * The file handed to Payload with its type stated. With filePath alone Payload
+ * cannot tell a .vtt's type (plain text has no signature), stores no mimeType
+ * and refuses the record, after the video was already stored.
+ */
+function upload(full: string, mimetype: string): { data: Buffer; mimetype: string; name: string; size: number } {
+  const data = fs.readFileSync(full)
+  return { data, mimetype, name: path.basename(full), size: data.length }
 }
 
 function readManifest(): Entry[] {
@@ -93,24 +105,36 @@ try {
       result.step(`  WOULD ADD: ${line}`)
       continue
     }
-    const video = await payload.create({ collection: 'training-video-files', data: {}, filePath: fileIn(e.video, /\.mp4$/i), overrideAccess: true })
-    const captions = e.captions
-      ? await payload.create({ collection: 'training-video-files', data: {}, filePath: fileIn(e.captions, /\.vtt$/i), overrideAccess: true })
-      : null
-    await payload.create({
-      collection: 'training-videos',
-      data: {
-        title: e.title,
-        section: e.section as 'getting-started' | 'shop' | 'bookings' | 'content',
-        sortOrder: e.sortOrder,
-        published: true,
-        videoFile: video.id,
-        captionsFile: captions?.id,
-        summary: e.summary,
-        script: e.script ? fs.readFileSync(fileIn(e.script, /\.(md|txt)$/i), 'utf8') : undefined,
-      },
-      overrideAccess: true,
-    })
+    // Captions first, then the video, then the record; if a later step fails
+    // the files stored so far are removed, so a rerun starts clean.
+    const stored: (number | string)[] = []
+    try {
+      const captions = e.captions
+        ? await payload.create({ collection: 'training-video-files', data: {}, file: upload(fileIn(e.captions, /\.vtt$/i), 'text/vtt'), overrideAccess: true })
+        : null
+      if (captions) stored.push(captions.id)
+      const video = await payload.create({ collection: 'training-video-files', data: {}, file: upload(fileIn(e.video, /\.mp4$/i), 'video/mp4'), overrideAccess: true })
+      stored.push(video.id)
+      await payload.create({
+        collection: 'training-videos',
+        data: {
+          title: e.title,
+          section: e.section as 'getting-started' | 'shop' | 'bookings' | 'content',
+          sortOrder: e.sortOrder,
+          published: true,
+          videoFile: video.id,
+          captionsFile: captions?.id,
+          summary: e.summary,
+          script: e.script ? fs.readFileSync(fileIn(e.script, /\.(md|txt)$/i), 'utf8') : undefined,
+        },
+        overrideAccess: true,
+      })
+    } catch (err) {
+      for (const id of stored) {
+        await payload.delete({ collection: 'training-video-files', id, overrideAccess: true }).catch(() => undefined)
+      }
+      throw new Error(`${e.title}: ${err instanceof Error ? err.message : 'unknown error'} (files from this entry removed)`)
+    }
     added++
     result.step(`  ADDED: ${line}`)
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TrainingVideoFiles } from './TrainingVideoFiles'
+import { ALLOWED_FILE, TrainingVideoFiles, trainingFileHeaders } from './TrainingVideoFiles'
 import { TrainingVideos, validateBunnyVideoId } from './TrainingVideos'
 
 type Fn = (args: never) => unknown
@@ -39,6 +39,25 @@ describe('TrainingVideoFiles storage', () => {
     expect(upload.staticDir).not.toMatch(/public/)
     expect(upload.mimeTypes).toContain('video/mp4')
     expect(upload.mimeTypes).toContain('text/vtt')
+  })
+
+  it('keeps every file response out of shared caches', () => {
+    const h = trainingFileHeaders({ headers: new Headers({ 'Content-Type': 'video/mp4' }) })
+    expect(h.get('Cache-Control')).toBe('private, no-store')
+    expect(h.get('Vary')).toBe('Cookie')
+    expect(h.get('Content-Type')).toBe('video/mp4')
+  })
+
+  it('serves captions as text/vtt, which Payload reports as text/plain', () => {
+    const h = trainingFileHeaders({ headers: new Headers({ 'Content-Type': 'text/plain' }) })
+    expect(h.get('Content-Type')).toBe('text/vtt; charset=utf-8')
+  })
+
+  it('accepts only .mp4 and .vtt names', () => {
+    expect(ALLOWED_FILE.test('a.mp4')).toBe(true)
+    expect(ALLOWED_FILE.test('a.VTT')).toBe(true)
+    expect(ALLOWED_FILE.test('notes.sh')).toBe(false)
+    expect(ALLOWED_FILE.test('x.xhtml')).toBe(false)
   })
 })
 
